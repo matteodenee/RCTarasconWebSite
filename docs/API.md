@@ -1,0 +1,442 @@
+# RC Tarascon — Contrat d'API REST (proposition V0.1)
+
+> **Destinataires :** Matteo, Théo, Codex et Antigravity  
+> **Statut :** proposition technique à valider entre les deux développeurs ; les règles métier marquées **validées** viennent des décisions de cadrage.  
+> **Références :** [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`MODELE_DONNEES.md`](./MODELE_DONNEES.md), [`ROADMAP.md`](./ROADMAP.md).  
+> **But :** éviter la création de routes, DTO et statuts incompatibles par deux agents de développement. Ce document **n'est pas un export OpenAPI généré**, ni la garantie que ces routes sont déjà développées.
+
+## 1. Principes et conventions transverses
+
+| Sujet | Convention proposée |
+|---|---|
+| URL de base | `/api/v1` ; noms de ressources pluriels et en `kebab-case` |
+| Transport | HTTPS en production ; JSON UTF-8 ; dates `YYYY-MM-DD`, instants ISO 8601 UTC |
+| Identifiants | UUID transmis comme chaînes ; les identifiants internes ne donnent aucun droit d'accès |
+| Montants | Entiers **en centimes**, `currency: "EUR"` ; pas de `float` pour l'argent |
+| Authentification | Session Spring Security avec cookie `HttpOnly`, `Secure`, `SameSite` adapté ; CSRF sur mutations |
+| Autorisation | Contrôle obligatoire **côté serveur**, y compris sur chaque membre/enfant/commande |
+| Pagination | `page` (0 par défaut), `size` (20 par défaut, maximum configurable, recommandé 100), `sort` allowlist ; réponse structurée |
+| Filtres | Query params explicites documentés par endpoint ; le frontend conserve les filtres à la navigation |
+| Validation | 400 pour JSON/paramètres incorrects ; 422 pour certaines violations métier si choix homogène ; jamais de traces internes |
+| Non-divulgation | 404 possible au lieu de 403 si la ressource ne doit pas être révélée |
+| Contrats | DTO dédiés, **jamais** d'entités JPA renvoyées directement ; OpenAPI versionné à terme |
+| Idempotence | `Idempotency-Key` requise pour paiements, commandes et envois fournisseur ; déduplication persistante côté serveur |
+| Compatibilité | Toute rupture de contrat ou modification de valeurs de statut doit être revue avec l'autre étudiant |
+
+**Terminologie :** `member` désigne tout profil connu du club (y compris un parent non sportif) ; `user-account` désigne un compte de connexion. `USER`, `SECRETARY`, `DIRECTOR` sont des **rôles d'accès** ; « entraîneur », « joueur », « bénévole » sont des **fonctions métier**. Les deux ne se confondent pas.
+
+### 1.1 Enveloppe des collections
+
+```json
+{
+  "items": [
+    { "id": "ae4bc2f0-cbc8-4efb-8171-288b69f2e3be", "displayName": "Exemple fictif" }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
+
+Une liste d'agrégats (par exemple les besoins de dotation) peut avoir une réponse dédiée, documentée dans son contrat.
+
+### 1.2 Format d'erreur commun
+
+Utiliser `application/problem+json` (RFC 9457, à implémenter de manière cohérente) :
+
+```json
+{
+  "type": "https://rct.example/errors/validation",
+  "title": "Données invalides",
+  "status": 400,
+  "detail": "Vérifiez les champs signalés.",
+  "instance": "/api/v1/members",
+  "code": "VALIDATION_ERROR",
+  "fieldErrors": [
+    { "field": "birthDate", "message": "La date est invalide." }
+  ],
+  "traceId": "example-trace-id"
+}
+```
+
+L'URL `.example` est illustrative. `traceId` sert à retrouver un incident sans exposer de secrets ni de données personnelles. Ne jamais renvoyer de stack trace en production.
+
+**Codes attendus :** `200` lecture / mise à jour ; `201` création avec `Location` ; `202` traitement asynchrone accepté ; `204` suppression logique / action sans corps ; `400` entrée mal formée ; `401` non connecté ; `403` droits insuffisants ; `404` inexistant ou inaccessible ; `409` conflit (doublon, état incompatible, version concurrente) ; `422` règle métier invalide si retenu ; `429` limitation des tentatives. Convention définitive de `400` vs `422` à figer dans la première PR.
+
+### 1.3 Règles des mutations
+
+- Les **actions métier** explicites (`/approve`, `/confirm`, `/publish`, `/mark-collected`) sont préférées à des modifications arbitraires de statut par `PATCH`.
+- Ajouter un champ `version` (verrou optimiste JPA) sur les agrégats sensibles (`season`, campagne, commande, tarifs) et traiter les conflits `409`.
+- Tout envoi de mail, notification ou appel fournisseur est déclenché **après validation transactionnelle**, via outbox ou mécanisme persistant équivalent.
+- Les événements de paiement sont confirmés par le **serveur du prestataire**, jamais par le seul retour navigateur.
+- Une action de masse possède un aperçu / décompte et une confirmation explicite ; elle produit un résultat par élément en cas d'échec partiel.
+
+## 2. Sécurité et lecture des rôles
+
+| Abréviation | Sens |
+|---|---|
+| `Public` | Accessible sans connexion (lecture uniquement sauf connexion/inscription) |
+| `Self` | Utilisateur connecté, limité à ses données propres |
+| `Family` | Compte associé à un enfant via relation **vérifiée** |
+| `Sec` | Secrétaire, pour les fonctions administratives explicitement autorisées |
+| `Dir` | Directeur |
+| `Delegate` | Délégation boutique/fournisseurs explicitement accordée |
+
+L'identifiant de membre transmis dans une URL **ne suffit jamais** à autoriser l'accès ; le serveur contrôle `Self`, `Family` ou le rôle administratif autorisé. Les exports et documents PDF appliquent les mêmes vérifications.
+
+## 3. Identité, connexion et comptes — propriétaire : `identity`
+
+| Méthode | Route | Accès | Rôle / réponse clé |
+|---|---|---|---|
+| `POST` | `/auth/register` | Public | Créer compte limité non validé, email à confirmer ; ne confère **aucun rôle administratif** |
+| `POST` | `/auth/login` | Public | Ouvre session, renvoie profil minimal/roles ou `204` selon implémentation |
+| `POST` | `/auth/logout` | Connecté | Invalide la session |
+| `GET` | `/auth/me` | Connecté | Compte, `memberId`, rôles, accès autorisés ; **pas** de dossier complet |
+| `POST` | `/auth/email-verification/request` | Public ou connecté | Déclenche email sans divulguer si l'adresse existe |
+| `POST` | `/auth/email-verification/confirm` | Public | Consomme jeton à usage unique |
+| `POST` | `/auth/password-reset/request` | Public | Réponse uniforme même si adresse inconnue |
+| `POST` | `/auth/password-reset/confirm` | Public | Réinitialise via jeton temporaire à usage unique |
+| `POST` | `/auth/invitations/accept` | Public ou connecté | Accepte invitation sécurisée et rattache le **bon** profil après vérification |
+| `POST` | `/admin/accounts/{accountId}/disable` | Dir | Désactive compte avec journal d'audit |
+| `POST` | `/admin/accounts/{accountId}/send-recovery` | Sec/Dir selon politique | Envoie lien ; ne permet jamais de lire un mot de passe |
+| `PUT` | `/admin/accounts/{accountId}/roles` | Dir / administrateur technique | **À confirmer** : création du rôle directeur réservée à l'administration technique initiale |
+
+**Cas particulier :** l'utilisateur peut demander la récupération d'un identifiant oublié via un parcours encadré par le club. Ne jamais permettre une découverte publique des comptes à partir du nom + date de naissance. Pas de mot de passe par défaut, aucun secret dans Git.
+
+## 4. Membres, familles, invitations et imports — propriétaire : `members`
+
+| Méthode | Route | Accès | Effet attendu |
+|---|---|---|---|
+| `GET` | `/members` | Sec/Dir | Recherche paginée (`query`, `status`, `teamId`, `seasonId`) |
+| `POST` | `/members` | Sec/Dir | Crée un profil **sans** compte si nécessaire |
+| `GET` | `/members/{memberId}` | Self/Family/Sec/Dir | DTO filtré selon permissions |
+| `PATCH` | `/members/{memberId}` | Self/Family/Sec/Dir | Mise à jour des champs permis ; modifications critiques tracées |
+| `POST` | `/members/{memberId}/reactivate` | Sec/Dir | Réactive un ancien profil, après contrôle |
+| `GET` | `/me/dependents` | Connecté | Enfants/personnes liées dont le rattachement est vérifié |
+| `POST` | `/member-relationships` | Connecté/Sec/Dir | Demande de rattachement, jamais activée sur simple date de naissance |
+| `POST` | `/member-relationships/{id}/approve` | Sec/Dir ou responsable autorisé | Validation vérifiée ; contrôle d'identité hors simple correspondance |
+| `POST` | `/member-relationships/{id}/revoke` | Sec/Dir | Retrait contrôlé ; jamais retrait libre d'un autre responsable |
+| `POST` | `/members/{memberId}/send-invitation` | Sec/Dir | Utilise email déjà renseigné, notamment lors de l'import |
+| `POST` | `/members/imports/preview` | Sec/Dir | Analyse fichier CSV/XLSX et prévisualise erreurs/doublons **sans modifier la base** |
+| `POST` | `/members/imports/{importId}/confirm` | Sec/Dir | Valide import avec décisions explicites de rapprochement |
+| `GET` | `/members/{memberId}/audit` | Sec/Dir | Historique administratif filtré et limité |
+
+**Décision ergonomique validée :** pas de tableau de bord séparé « suivi des invitations ». La fiche membre peut afficher discrètement `accountLinked: true/false` et proposer « Renvoyer l'invitation ».
+
+**Import :** pas de fusion automatique sur nom, prénom et date de naissance. Le retour de prévisualisation inclut `create`, `updateCandidate`, `duplicateCandidate`, `invalid`, et un identifiant temporaire de lot. Les imports de données réelles ne doivent jamais être committés dans Git. **À confirmer :** format exact des colonnes et procédure de confirmation du responsable légal d'un mineur.
+
+## 5. Organisation : saisons, équipes, fonctions — propriétaire : `organization`
+
+| Méthode | Route | Accès | Effet attendu |
+|---|---|---|---|
+| `GET` | `/seasons` | Connecté (données minimales) / Sec/Dir | Liste des saisons accessibles |
+| `GET` | `/seasons/current` | Public (nom/dates seulement) | Saison **active configurée**, non supposée à partir de la seule horloge |
+| `POST` | `/seasons` | Dir | Prépare une nouvelle saison et reprend les paramètres configurables |
+| `PATCH` | `/seasons/{seasonId}` | Dir | Dates, étapes et configuration ; conflits contrôlés |
+| `POST` | `/seasons/{seasonId}/activate` | Dir ou tâche planifiée | Activation atomique : une seule saison active |
+| `POST` | `/seasons/{seasonId}/archive` | Dir | Archivage sans destruction des historiques |
+| `GET` | `/teams` | Public (noms actifs) / Connecté | Liste des équipes, éventuellement par `seasonId` |
+| `POST` | `/teams` | Dir | Crée une équipe permanente |
+| `PATCH` | `/teams/{teamId}` | Dir | Renomme ou désactive équipe |
+| `POST` | `/seasons/{seasonId}/teams` | Dir | Associe équipe à saison, configure années de naissance |
+| `PATCH` | `/season-teams/{id}` | Dir | Modifie règles d'âge de cette saison seulement |
+| `GET` | `/members/{memberId}/team-assignments` | Self/Family/Sec/Dir | Historique d'affectation autorisé |
+| `POST` | `/members/{memberId}/team-change-requests` | Self/Family | Demande une autre équipe |
+| `POST` | `/team-change-requests/{id}/decide` | Sec/Dir | Accepte ou refuse, notifie et historise |
+| `PUT` | `/members/{memberId}/team-assignment` | Sec/Dir | Affecte directement, avec raison et historique |
+| `GET` | `/club-functions` | Connecté | Liste des fonctions disponibles (sans privilèges implicites) |
+| `POST` | `/club-functions` | Dir | Crée fonction métier librement |
+| `PATCH` | `/club-functions/{id}` | Dir | Modifie/désactive fonction |
+| `POST` | `/members/{memberId}/functions` | Dir | Attribue fonction + saison + équipe optionnelle |
+| `PATCH` | `/member-function-assignments/{id}` | Dir | Met fin / modifie affectation fonctionnelle |
+
+**Validé :** seuls les directeurs créent, attribuent et retirent les fonctions. Les secrétaires peuvent changer l'équipe d'un joueur, pas lui attribuer une fonction. La saison est **préremplie** à partir de la saison active configurée, et non obligatoirement déduite de l'année civile. En cas de plusieurs équipes d'âge compatible, présentation du choix et validation selon le parcours.
+
+## 6. Intersaison, inscriptions et licence FFR — propriétaire : `registrations`
+
+| Méthode | Route | Accès | Effet attendu |
+|---|---|---|---|
+| `POST` | `/renewal-campaigns` | Dir | Crée campagne pour saison suivante |
+| `POST` | `/renewal-campaigns/{id}/open` | Dir | Déclenche notifications ciblées |
+| `PATCH` | `/renewal-campaigns/{id}` | Dir | Dates limites, prolongation |
+| `GET` | `/renewal-campaigns/{id}/responses` | Sec/Dir | Liste filtrable par équipe et réponse |
+| `PUT` | `/renewal-campaigns/{id}/members/{memberId}/response` | Self/Family/Sec | Réponse `STAY`, `LEAVE`, `UNDECIDED` ; `NO_RESPONSE` dérivé de l'absence |
+| `POST` | `/renewal-campaigns/{id}/reminders` | Sec/Dir | Relance ciblée après aperçu |
+| `GET` | `/registrations` | Sec/Dir | Dossiers d'inscription, filtres saison/équipe/statut |
+| `POST` | `/registrations` | Self/Family | Inscription annuelle (inconnus à vérifier, connus non bloqués) |
+| `GET` | `/registrations/{id}` | Self/Family/Sec/Dir | Statut annuel, infos confirmées, licence (selon droits) |
+| `POST` | `/registrations/{id}/confirm-information` | Self/Family | Confirmation annuelle des champs préremplis |
+| `POST` | `/registrations/{id}/mark-contacted` | Sec/Dir | Marque nouvelle demande comme contactée |
+| `POST` | `/registrations/{id}/approve` | Sec/Dir | Vérifie un **nouveau** membre inconnu |
+| `POST` | `/registrations/{id}/reject` | Sec/Dir | Refus avec motif |
+| `PATCH` | `/registrations/{id}/ffr-license` | Sec/Dir | Modifie **manuellement** statut du dossier FFR |
+| `GET` | `/registrations/exports` | Sec/Dir | Export selon filtres de la requête ; données minimisées |
+
+**Règles validées :** intention pendant l'intersaison, inscription au début des entraînements (ouverture anticipée à arbitrer). Un ancien membre vérifié conserve l'accès, ses données sont préremplies mais **doivent être reconfirmées chaque saison**. Une nouvelle inscription inconnue est bloquée pour les services adhérents tant qu'elle n'est pas validée. Paiement de licence possible avant validation FFR. La liste exhaustive des données FFR est **à collecter auprès du club**, pas à inventer.
+
+## 7. Finances des licences — propriétaire : `finance`
+
+| Méthode | Route | Accès | Effet attendu |
+|---|---|---|---|
+| `GET` | `/finance/tariffs` | Sec/Dir (lecture) | Prix par équipe/saison/période |
+| `POST` | `/finance/tariffs` | Dir | Crée tarif |
+| `PATCH` | `/finance/tariffs/{id}` | Dir | Modifie tarif ; historique et dossiers déjà tarifés préservés |
+| `GET` | `/finance/license-charges` | Sec/Dir | Liste paginée : payé/partiel/impayé/trop-perçu |
+| `GET` | `/finance/license-charges/{id}` | Self/Family/Sec/Dir | Montant dû, payé confirmé, solde, réductions |
+| `POST` | `/finance/discounts/preview` | Dir | Prévisualise sélection par âge/équipe/membres et coût total |
+| `POST` | `/finance/discounts/apply` | Dir | Application après validation explicite, journalisation |
+| `POST` | `/finance/license-charges/{id}/payments` | Sec/Dir | Enregistre paiement **hors ligne** (chèque, espèces, virement…) |
+| `POST` | `/finance/license-charges/{id}/checkout` | Self/Family | Crée tentative de paiement en ligne du montant choisi |
+| `GET` | `/finance/payments/{paymentId}` | Self/Family/Sec/Dir | Consulte paiement autorisé et état réel |
+| `GET` | `/finance/payments/{paymentId}/receipt` | Self/Family/Sec/Dir | Justificatif PDF pour paiement confirmé |
+| `POST` | `/finance/payments/{paymentId}/adjustments` | Dir | Rectification, annulation comptable ou remboursement externe tracé |
+| `POST` | `/finance/license-charges/reminders/preview` | Sec/Dir | Prépare relance personnalisée de dossiers filtrés |
+| `POST` | `/finance/license-charges/reminders/send` | Sec/Dir | Envoie relances validées, sans divulguer les autres familles |
+| `GET` | `/finance/license-charges/exports` | Sec/Dir | Export filtré pour suivi comptable |
+
+**Important :** `checkout` ne marque **jamais** l'opération comme payée. Seule la confirmation serveur vérifiée par le fournisseur de paiement change l'état et réduit le solde. Les paiements multiples sont successifs, **sans prélèvement automatique**. Les réductions et corrections financières sont **réservées aux directeurs**, les secrétaires pouvant enregistrer un paiement hors ligne. Paiement séparé par licence, sans panier familial commun. Un trop-perçu doit apparaître explicitement.
+
+**À confirmer :** prestataire et contrats de paiement, règles de calcul de réductions cumulables, remboursement/justificatif conforme et comportement précis des révisions de tarif déjà appliqué.
+
+## 8. Catalogue, produits, fournisseurs — propriétaire : `catalog`
+
+| Méthode | Route | Accès | Effet attendu |
+|---|---|---|---|
+| `GET` | `/catalog/products` | Public | Catalogue visible (`query`, `category`, `availability`) |
+| `GET` | `/catalog/products/{id}` | Public | Produit, variantes et disponibilité publiques |
+| `POST` | `/catalog/products` | Dir | Crée produit lié à **un seul fournisseur** |
+| `PATCH` | `/catalog/products/{id}` | Dir | Modifie produit, variantes via actions dédiées |
+| `POST` | `/catalog/products/{id}/variants` | Dir | Ajoute une taille/variante |
+| `PATCH` | `/catalog/variants/{id}` | Dir | Modifie taille/état (avec historique commandes intact) |
+| `PATCH` | `/catalog/products/{id}/visibility` | Dir | `AVAILABLE`, `UNAVAILABLE`, `HIDDEN` |
+| `GET` | `/suppliers` | Sec (lecture opérationnelle) / Dir | Liste fournisseurs |
+| `POST` | `/suppliers` | Dir | Crée fournisseur |
+| `PATCH` | `/suppliers/{id}` | Dir | Email, seuil, fréquence, délai, mode d'envoi |
+
+Catalogue **partagé** avec les dotations, mais la boutique et les dotations ont des parcours et états distincts. Prix et fournisseur d'une commande client sont figés au moment de l'achat. Stock facultatif : endpoints non figés avant décision de gestion du stock.
+
+## 9. Dotations — propriétaire : `allocations`
+
+| Méthode | Route | Accès | Effet attendu |
+|---|---|---|---|
+| `POST` | `/allocations/campaigns` | Dir | Crée campagne brouillon, une ou plusieurs équipes/fonctions/personnes |
+| `POST` | `/allocations/campaigns/{id}/duplicate` | Dir | Copie **modifiable**, bénéficiaires recalculés pour la saison choisie |
+| `PATCH` | `/allocations/campaigns/{id}` | Dir | Modifie brouillon/campagne ouverte avant commande passée |
+| `POST` | `/allocations/campaigns/{id}/open` | Dir | Ouvre collecte et notifie |
+| `POST` | `/allocations/campaigns/{id}/close` | Dir | Clôture collecte |
+| `GET` | `/allocations/campaigns` | Self/Family/Sec/Dir selon périmètre | Liste campagnes accessibles |
+| `GET` | `/allocations/campaigns/{id}` | Bénéficiaire/Sec/Dir | Articles et dates, pas de listes privées pour le public |
+| `GET` | `/allocations/campaigns/{id}/summary` | Sec/Dir | `view=global|team`, agrégats par produit/taille ; équipe facultative |
+| `GET` | `/allocations/campaigns/{id}/missing-responses` | Sec/Dir | Personnes sans confirmation pour relance |
+| `PUT` | `/allocations/campaigns/{id}/beneficiaries/{memberId}/sizes` | Self/Family/Sec selon état | Confirme toutes les tailles de la campagne pour ce membre |
+| `POST` | `/allocations/campaigns/{id}/reminders` | Sec/Dir | Relances ciblées, aperçu nécessaire |
+| `POST` | `/allocations/campaigns/{id}/mark-ordered` | Sec/Dir | Saisie **manuelle** de date/référence fournisseur ; verrouille articles |
+| `POST` | `/allocations/campaigns/{id}/beneficiaries/{memberId}/mark-ready` | Sec/Dir ou délégation à définir | Seulement si **tous** les articles disponibles |
+| `POST` | `/allocations/campaigns/{id}/beneficiaries/{memberId}/mark-collected` | Sec/Dir ou délégation à définir | Distribution **globale** ; pas article par article |
+| `GET` | `/allocations/campaigns/{id}/export` | Sec/Dir | Export global / par équipe / détaillé |
+
+**Validé :** quantité d'un article préremplie à `1` ; campagnes multiples simultanées ; anciennes tailles **suggérées mais non confirmées** ; bénéficiaires uniques même si plusieurs critères de ciblage ; membres ayant plusieurs fonctions peuvent recevoir plusieurs campagnes. Les dotations ne créent **aucune** commande fournisseur boutique automatiquement.
+
+**À confirmer :** gestion des modifications après clôture, signification exacte de « commande passée », produits sans taille et attribution d'articles supplémentaires exceptionnels.
+
+## 10. Boutique, commandes clients et approvisionnements — propriétaire : `shop`
+
+| Méthode | Route | Accès | Effet attendu |
+|---|---|---|---|
+| `GET` | `/shop/cart` | Connecté | Panier du compte, jamais celui d'un autre |
+| `POST` | `/shop/cart/items` | Connecté | Ajoute variante + quantité, contrôle disponibilité |
+| `PATCH` | `/shop/cart/items/{id}` | Connecté | Modifie quantité |
+| `DELETE` | `/shop/cart/items/{id}` | Connecté | Retire article |
+| `POST` | `/shop/checkout` | Connecté | Fige prix/variantes et démarre paiement sécurisé |
+| `GET` | `/shop/orders` | Connecté | Commandes de **son compte** |
+| `GET` | `/shop/orders/{id}` | Propriétaire / gestionnaire habilité | Commande, lignes et suivi fournisseur |
+| `POST` | `/shop/orders/{id}/request-cancellation` | Propriétaire | Demande annulation, sans remboursement automatique |
+| `GET` | `/shop/admin/orders` | Dir/Delegate | Vue des commandes et filtres de gestion |
+| `POST` | `/shop/admin/orders/{id}/decide-cancellation` | Dir/Delegate | Accepte/refuse selon état d'approvisionnement |
+| `POST` | `/shop/admin/orders/{id}/mark-collected` | Dir/Delegate | Retrait uniquement après réception **de tous les articles** |
+| `GET` | `/shop/supplier-orders` | Dir/Delegate | Commandes fournisseur en attente/envoyées |
+| `POST` | `/shop/supplier-orders/prepare` | Dir/Delegate | Prépare regroupement, contrôle seuil ou déclenchement exceptionnel |
+| `POST` | `/shop/supplier-orders/{id}/approve-and-send` | Dir/Delegate | **Envoi manuel** idempotent |
+| `POST` | `/shop/supplier-orders/{id}/mark-received` | Dir/Delegate | Enregistre réception effective |
+| `GET` | `/shop/supplier-orders/{id}/preview` | Dir/Delegate | Prévisualise contenu du mail/fichier fournisseur |
+
+**Règles validées :** un produit = un fournisseur ; un panier peut combiner plusieurs fournisseurs ; un seul achat côté client ; retrait au club après **réception de tous les articles** ; notification de commande payée, puis quand **toutes les lignes** sont envoyées aux fournisseurs, puis quand la commande complète est disponible. Délai affiché en **fourchette indicative**.
+
+**Envoi fournisseur :** tâche interne planifiée pour fournisseur en `AUTOMATIC` ; seuil **OU** cadence. En `MANUAL`, notification et validation explicite. Double envoi interdit par idempotence persistante ; cas d'incertitude après timeout SMTP à réconcilier avant renvoi. Les détails du format et du seuil de regroupement sont à définir avec le club.
+
+## 11. Notifications et relances — propriétaire : `notifications`
+
+| Méthode | Route | Accès | Effet attendu |
+|---|---|---|---|
+| `GET` | `/notifications` | Connecté | Notifications internes du compte |
+| `POST` | `/notifications/{id}/mark-read` | Propriétaire | Marque comme lue |
+| `POST` | `/notifications/mark-all-read` | Connecté | Marque les notifications du compte comme lues |
+| `POST` | `/notifications/previews` | Sec/Dir/Delegate ciblé | Aperçu d'un modèle de message, destinataires et variables |
+| `POST` | `/notifications/bulk-send` | Sec/Dir/Delegate ciblé | Envoi après confirmation de l'aperçu ; audit et déduplication |
+
+Les emails sont envoyés via outbox ou système persistant équivalent, avec retries bornés. Ne **jamais** mettre toutes les adresses des familles dans les champs To/Cc d'un même message. Les boutons « Contacter » sur fiches et « Marquer comme contacté » restent des actions simples, sans page « pilotage des invitations » dédiée.
+
+## 12. Site public — propriétaire : `website`
+
+| Méthode | Route | Accès | Effet attendu |
+|---|---|---|---|
+| `GET` | `/public/site` | Public | Présentation, contacts, paramètres publiés |
+| `GET` | `/public/news` | Public | Actualités publiées, pagination |
+| `GET` | `/public/partners` | Public | Sponsors et label école de rugby visibles |
+| `GET` | `/admin/site/draft` | Dir | Contenu en préparation |
+| `PATCH` | `/admin/site/draft` | Dir | Modifie textes, images et informations |
+| `GET` | `/admin/site/preview` | Dir | Prévisualisation avant publication |
+| `POST` | `/admin/site/publish` | Dir | Publication explicite |
+| `POST` | `/admin/news` | Dir | Crée actualité brouillon |
+| `PATCH` | `/admin/news/{id}` | Dir | Modifie actualité |
+| `POST` | `/admin/news/{id}/publish` | Dir | Publie actualité |
+| `POST` | `/admin/news/{id}/unpublish` | Dir | Retire actualité de l'affichage |
+| `POST` | `/admin/partners` | Dir | Ajoute sponsor/label |
+| `PATCH` | `/admin/partners/{id}` | Dir | Modifie ordre, image, lien, visibilité |
+
+Les uploads d'images doivent être contrôlés (type MIME, taille, extension, stockage hors répertoire exécutable). Les résultats de rugby automatiques restent **optionnels**, sous réserve de source officielle ; aucun endpoint de saisie manuelle des résultats n'est imposé.
+
+## 13. Tableau de bord, exports et audit
+
+| Méthode | Route | Accès | Effet attendu |
+|---|---|---|---|
+| `GET` | `/admin/dashboard` | Sec/Dir | Compteurs cliquables et destinations de filtre : inscriptions, licences, paiements, dotations, renouvellements |
+| `GET` | `/admin/audit` | Dir (ou Sec filtré selon politique) | Historique des opérations sensibles, pagination et filtres |
+| `GET` | `/admin/exports/members` | Sec/Dir | Export membres par équipe/saison/filtres |
+| `GET` | `/admin/exports/renewals` | Sec/Dir | Effectifs prévisionnels, export équipe et partage coach contrôlé |
+
+**Dashboard :** chaque indicateur renvoie un `targetPath` interne **sans données personnelles dans l'URL**, avec filtres cohérents avec les listes existantes. Les commandes boutique restent dans l'espace boutique, **pas** dans la fiche administrative du joueur. Les notes internes sont secondaires et ne justifient pas un module de navigation principal.
+
+## 14. Webhooks, tâches programmées et API non publiques
+
+| Événement | Traitement |
+|---|---|
+| Paiement licence confirmé | Réception webhook prestataire (route **à définir selon le PSP**), signature vérifiée, transaction réconciliée, solde recalculé, justificatif disponible |
+| Paiement boutique confirmé | Webhook prestataire, création/confirmation de commande sans duplication, notification d'achat |
+| Fournisseur : seuil/fréquence | Tâche planifiée côté serveur ; génération et envoi sécurisé suivant mode configuré |
+| Notifications email | Traitement asynchrone de la file persistée, retry et journal sans secrets |
+| Activation saison | Tâche éventuelle : date configurée, invariant « une seule saison active », règles de transition à confirmer |
+
+**Important :** les webhooks ne sont pas des routes publiques classiques. Ils ne s'authentifient pas avec un compte parent : ils exigent une **vérification cryptographique du prestataire**, protections anti-rejeu et idempotence. Ne pas inventer d'URL ou de format d'événement de paiement avant le choix du prestataire.
+
+## 15. Exemples de contrats JSON à figer avant les PR
+
+### 15.1 Dossier membre (réponse filtrée)
+
+```json
+{
+  "id": "3e9a1f10-8c29-4ca7-9c83-7ddc21a7cdd0",
+  "firstName": "Lucas",
+  "lastName": "Martin",
+  "birthDate": "2013-04-12",
+  "status": "ACTIVE",
+  "accountLinked": false,
+  "currentTeam": { "id": "351fa5d1-82e5-4c33-9c48-35e911411e1c", "name": "U14" },
+  "editableFields": ["addressLine", "postalCode", "city"]
+}
+```
+
+Pour un parent autorisé, inclure uniquement les champs du mineur nécessaires à la gestion. Les coordonnées des autres responsables ne sont pas automatiquement exposées. La forme exacte de `editableFields` est une **proposition**, à retenir seulement si utile à l'interface.
+
+### 15.2 Récapitulatif financier d'une licence
+
+```json
+{
+  "chargeId": "0b521f98-3f3c-4c04-a70a-43a018ea830e",
+  "currency": "EUR",
+  "baseAmountCents": 22000,
+  "discountAmountCents": 5000,
+  "dueAmountCents": 17000,
+  "confirmedPaidAmountCents": 10000,
+  "remainingAmountCents": 7000,
+  "paymentStatus": "PARTIAL"
+}
+```
+
+`remainingAmountCents` est **dérivé des opérations financières confirmées**. Ne pas le modifier isolément. Si paiement > dette, exposer explicitement `overpaymentAmountCents` et un état de régularisation.
+
+### 15.3 Confirmation des tailles de dotation
+
+```json
+{
+  "items": [
+    {
+      "allocationItemId": "e1db8f2f-1a0d-4c04-88e7-e035f625ed3c",
+      "variantId": "42418b26-3a93-4ccb-a071-f5b46d2791c9"
+    },
+    {
+      "allocationItemId": "66f06634-fecf-49fd-b755-c2a462acbd4c",
+      "variantId": "b679293c-7c84-4330-bbaa-f2bbc3a5a66f"
+    }
+  ]
+}
+```
+
+Les tailles proposées depuis une ancienne campagne sont **affichées**, mais cet endpoint doit recevoir une confirmation **explicite** pour la campagne actuelle. La quantité est attachée à l'article de campagne (défaut 1), pas modifiable arbitrairement par le bénéficiaire.
+
+### 15.4 Commande client et estimation
+
+```json
+{
+  "orderId": "ff83c2e9-0ca1-4d3e-860b-871b4b1f842c",
+  "orderNumber": "RCT-2027-0042",
+  "status": "AWAITING_SUPPLIER",
+  "currency": "EUR",
+  "totalCents": 5000,
+  "estimatedPickupWindow": {
+    "start": "2027-10-05",
+    "end": "2027-10-12",
+    "isEstimate": true
+  },
+  "items": [
+    { "productName": "Polo RCT", "size": "L", "quantity": 1, "unitPriceCents": 3000 },
+    { "productName": "Short RCT", "size": "M", "quantity": 1, "unitPriceCents": 2000 }
+  ]
+}
+```
+
+La fenêtre de retrait est **une estimation**, pas un engagement contractuel ; le backend doit tenir compte de la cadence fournisseur et des lignes appartenant à des fournisseurs différents.
+
+## 16. Points ouverts et décisions bloquantes
+
+| Sujet | Décision nécessaire avant implémentation |
+|---|---|
+| Paiements | Prestataire (Stripe/autre), checkout, signatures webhooks, remboursement boutique, justificatifs et frais |
+| FFR | Champs réellement nécessaires et statuts internes exacts ; pas d'API FFR présumée |
+| Import | Colonnes Excel réelles, rapprochement et invitations aux responsables légaux |
+| Saisons | Activation automatique à date ou confirmation directeur ; ouverture anticipée des inscriptions |
+| Fournisseurs | Base du seuil (coût d'achat / valeur de vente), première échéance, format email/fichier et erreur d'envoi |
+| Boutique O-Kit | Audit du code final et contrats repris, sans reproduire automatiquement ses microservices |
+| Stock | Mode activable/désactivable, réservation et survente si retenus |
+| Dotations | Correction après clôture, produits sans taille, commande « passée » et permissions de distribution |
+| Délégations | Utilisateurs autorisés à approuver les envois, réception, annulation et remboursement boutique |
+| RGPD | Conservation, droit d'effacement, sécurité des exports et droits de visibilité |
+| API | Confirmer l'usage de `422`, conventions de tri, noms finaux DTO et erreur d'optimistic locking |
+
+**Règle d'équipe :** ne pas inventer silencieusement les éléments de ce tableau. Si une tâche en dépend, la mettre en attente ou proposer un contrat provisoire explicitement identifié, puis faire valider par Matteo et Théo.
+
+## 17. Processus d'intégration Codex / Antigravity
+
+1. **Avant chaque lot :** lire ce fichier ainsi que `ARCHITECTURE.md` et `MODELE_DONNEES.md` ; choisir les routes réellement nécessaires à la fonctionnalité (ne pas tout implémenter d'un seul coup).
+2. **Contrat d'abord :** pour chaque route développée, définir méthode, URL, autorisation, request DTO, response DTO, erreurs et tests ; faire valider toute modification des contrats utilisés par l'autre étudiant.
+3. **OpenAPI :** générer la spécification depuis l'application Spring (ou maintenir une spécification source équivalente), l'archiver dans `docs/openapi/` et en tirer les clients TypeScript si utile. Le fichier `API.md` est le **catalogue de référence**, pas une alternative à une spécification machine lisible.
+4. **Tests :** inclure cas positif, accès interdit, objet appartenant à un autre compte, entrée invalide, conflit, répétition d'une requête critique et non-régression des règles de calcul.
+5. **PR :** indiquer les routes créées/modifiées, exemples, migrations associées, captures de parcours utilisateur quand pertinent et résultats des tests. Aucune rupture de contrat sans revue croisée.
+6. **Secrets :** variables et fichiers de production hors Git ; jamais de données réelles des membres dans les fixtures ou rapports d'agent.
+7. **Bilan de lot :** terminé / partiel / bloqué ; liens PR/commits ; tests exécutés ; éventuelles modifications proposées de ce contrat ; points à arbitrer.
+
+### Checklist minimale pour une route nouvelle
+
+- [ ] Route et propriétaire de module identifiés.
+- [ ] Authentification et autorisation **sur la ressource** testées.
+- [ ] DTO validés et dépourvus de données personnelles inutiles.
+- [ ] Contrat documenté dans OpenAPI.
+- [ ] Statuts HTTP et erreurs cohérents.
+- [ ] Idempotence, concurrence et audit traités si opération sensible.
+- [ ] Tests backend + client frontend intégrés au lot.
+- [ ] Migrations et documentation synchronisées.
+
+---
+
+**Note de cadrage :** les endpoints de ce catalogue sont proposés pour favoriser la coordination. La livraison réelle est priorisée dans `ROADMAP.md` : un endpoint non nécessaire à la première version ne doit pas être développé uniquement parce qu'il est listé ici.
