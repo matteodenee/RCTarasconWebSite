@@ -1,0 +1,22 @@
+# RCT — Journal Théo
+
+> Initialisé le 08/12/2026. Aucune exécution ou validation technique revendiquée à ce stade.
+
+## État actuel
+
+- Branche active : à renseigner.
+- Dernier commit de référence : à renseigner.
+- PR ouverte : aucune indiquée.
+- Lot : audit O-Kit, organisation, dotations et boutique.
+- Tests exécutés : aucun signalé.
+- Blocages : aucun signalé ; vérifier les prérequis réels.
+
+## Dernier bilan
+
+- Date :
+- Branche / PR / commit :
+- Réalisé et commité :
+- Tests (commandes + résultats) :
+- Contrats API / migrations / événements affectés :
+- Points à coordonner :
+- Prochain lot :

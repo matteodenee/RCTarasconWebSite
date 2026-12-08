@@ -1,12 +1,12 @@
 # RC Tarascon — Conventions de développement et de collaboration
 
-> **Version :** 0.3 — intégration des décisions bootstrap du 08/12/2026 ; versions correctives et compatibilité à vérifier au bootstrap  
-> **Public :** Matteo, Théo, Codex et Antigravity  
-> **Portée :** code, branches Git, tests, contrats, qualité et livraison. Ce document est **versionné dans le dépôt** ; les prompts personnels et le cahier des charges détaillé restent hors dépôt.
+> **Version :** 0.4 — conventions techniques et de collaboration validées le 08/12/2026 ; compatibilité à vérifier au démarrage  
+> **Public :** équipe de développement et contributeurs  
+> **Portée :** code, branches Git, tests, contrats, qualité et livraison. Ce document est **versionné dans le dépôt** ; les instructions de travail individuelles restent hors dépôt.
 
 ## 1. Références et ordre de résolution
 
-À lire avec : [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`MODELE_DONNEES.md`](./MODELE_DONNEES.md), [`API.md`](./API.md) [`ROADMAP.md`](./ROADMAP.md) et [`BOOTSTRAP_DECISIONS.md`](./BOOTSTRAP_DECISIONS.md).
+À lire avec : [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`MODELE_DONNEES.md`](./MODELE_DONNEES.md), [`API.md`](./API.md), [`ROADMAP.md`](./ROADMAP.md) et [`PROGRESS.md`](./PROGRESS.md).
 
 - Les **décisions métier validées** dans les spécifications font autorité pour le comportement fonctionnel ; `MODELE_DONNEES.md` décrit le modèle cible, `API.md` propose les contrats REST, `ARCHITECTURE.md` fixe les frontières techniques et `ROADMAP.md` les priorités.
 - Si deux documents se contredisent, **ne pas inventer une règle** : signaler le conflit dans la PR ou la tâche, proposer une résolution et obtenir un accord de l'équipe avant une modification transversale.
@@ -44,7 +44,6 @@ rct-platform/
 │   ├── ROADMAP.md
 │   ├── API.md
 │   ├── CONVENTIONS.md
-│   ├── BOOTSTRAP_DECISIONS.md
 │   ├── PROGRESS.md
 │   └── progress/{matteo,theo}.md
 ├── .github/
@@ -121,13 +120,13 @@ La structure interne précise se trouve dans `ARCHITECTURE.md`. Les modules mét
 4. Au moins un scénario de bout en bout pour les parcours critiques au niveau d'intégration pertinent.
 5. Vérification du build et des outils de formatage/lint du projet.
 
-Les outils exacts (JUnit/Mockito/Testcontainers ; Vitest/Testing Library ; Playwright ; formatteurs/lint) sont des **propositions à figer au bootstrap**, avec leurs commandes documentées dans `README.md`. Les agents ne doivent pas déclarer « tests passés » sans fournir les commandes exécutées et leurs résultats. En cas d'impossibilité d'exécuter un test, indiquer clairement pourquoi.
+Les outils exacts (JUnit/Mockito/Testcontainers ; Vitest/Testing Library ; Playwright ; formatteurs/lint) sont des **propositions à figer au bootstrap**, avec leurs commandes documentées dans `README.md`. Un test ne doit pas être déclaré « passé » sans préciser les commandes exécutées et leurs résultats. En cas d'impossibilité d'exécuter un test, indiquer clairement pourquoi.
 
 **Exemples de scénarios à couvrir** : association parent/enfant avec vérification ; renouvellement saisonnier sans duplication ; changement d'équipe avec historique ; réduction appliquée uniquement par directeur ; paiements partiels et trop-perçu ; tailles de dotation à reconfirmer ; panier multi-fournisseurs et remise complète ; envoi fournisseur idempotent.
 
 ## 10. Git — stratégie de branches `main` / `dev` / fonctionnalités
 
-**Stratégie validée pour le PFE :** `main` représente les versions stables ; `dev` est la branche d’intégration commune ; **aucun développement direct sur ces deux branches**. Chaque changement passe par une branche courte et une Pull Request (PR). Une branche appartient à une tâche, **pas** de manière permanente à Codex, Antigravity ou à un étudiant.
+**Stratégie validée pour le PFE :** `main` représente les versions stables ; `dev` est la branche d’intégration commune ; **aucun développement direct sur ces deux branches**. Chaque changement passe par une branche courte et une Pull Request (PR). Une branche appartient à une tâche, **pas** de manière permanente à un outil ou à un étudiant.
 
 ```text
 main                         # version stable, démontrable ou livrable
@@ -153,14 +152,14 @@ main                         # version stable, démontrable ou livrable
 | `refactor/<sujet>` | Refactorisation sans nouveau comportement | `dev` à jour | `dev` |
 | `hotfix/<sujet>` | Correction urgente de la version stable | `main` à jour | `main`, puis report dans `dev` |
 
-- Un nom de branche est court et descriptif, en minuscules et `kebab-case` : `feat/members-import` ; ne pas créer `matteo`, `theo`, `codex` ou `antigravity` comme branches permanentes.
+- Un nom de branche est court et descriptif, en minuscules et `kebab-case` : `feat/members-import` ; ne pas créer de branches personnelles permanentes.
 - Au démarrage, après publication des documents sur `main`, créer `dev` depuis `main` et la publier. Définir les protections avant les développements parallèles.
 - **La branche par défaut GitHub peut rester `main`.** L'important est que les PR des fonctionnalités ciblent **explicitement `dev`** ; ne pas changer la branche par défaut dans le seul but de forcer les PR vers `dev`.
-- Le repo `docs/` est versionné ; `AGENTS.md` et les spécifications privées restent non suivis conformément au choix de l'équipe (règles `gitignore` vérifiées). Les contrats partagés utiles à compiler et tester doivent rester dans Git.
+- Les spécifications et les contrats techniques nécessaires au développement sont versionnés dans `docs/`. Les configurations personnelles, informations confidentielles et secrets restent hors du dépôt.
 
 ### 10.2 Cycle standard d'une fonctionnalité
 
-1. Vérifier `git status`, `git branch --show-current` et les PR en cours. Ne jamais écraser des modifications non commités de l'autre étudiant ou agent.
+1. Vérifier `git status`, `git branch --show-current` et les PR en cours. Ne jamais écraser des modifications non commités d’un autre contributeur.
 2. Mettre à jour `dev` depuis `origin/dev`, puis **créer une nouvelle branche depuis cette version** : `git switch dev && git pull --ff-only origin dev && git switch -c feat/<sujet>`.
 3. Développer une fonctionnalité de bout en bout, effectuer des commits intermédiaires atomiques, exécuter les tests adaptés, mettre à jour API/documentation/migrations si elles changent.
 4. Pousser **uniquement sa branche** : `git push -u origin feat/<sujet>` ; ouvrir une PR **vers `dev`**, avec description, tests, captures utiles et risques connus.
@@ -168,7 +167,7 @@ main                         # version stable, démontrable ou livrable
 6. Fusionner par **Squash and merge** vers `dev` après approbation et contrôles réussis, pour un historique d'intégration lisible. Supprimer la branche distante après fusion ; conserver l'historique de la PR.
 7. Tester régulièrement les parcours transversaux sur `dev`. Quand un ensemble est stabilisé, ouvrir une PR **`dev` → `main`**, vérifier la CI et les tests de non-régression, puis fusionner et créer si utile un tag `v0.x.y`. Pour cette PR de release, préférer une fusion qui conserve les commits de `dev` plutôt qu'un squash massif ; garder les branches synchronisées après la release.
 
-> Les agents ont l'autorisation de **committer et pousser leurs branches de fonctionnalités**. Ils ne poussent **jamais** directement sur `dev` ou `main`, ne fusionnent pas leurs PR sans l'accord prévu et ne désactivent pas les protections.
+> Les contributeurs peuvent **committer et pousser leurs branches de fonctionnalités**. Aucun push direct sur `dev` ou `main`, ni fusion sans la revue prévue, ni contournement des protections.
 
 ### 10.3 Format et qualité des commits
 
@@ -197,7 +196,7 @@ ci: add backend test workflow
 - Exiger **au moins une approbation de l'autre étudiant**. Si les limites du plan ou la taille de l'équipe empêchent une règle automatique, appliquer la revue manuellement et le signaler dans la PR.
 - Exiger des vérifications CI (build, tests, lint) avant la fusion ; configurer ces statuts lorsque les workflows existent.
 - Rejeter les conversations non résolues et éviter les fusions avec conflits.
-- Activer **Squash merge** pour les PR de fonctionnalités. Ne pas laisser un agent contourner ces règles ou auto-approuver sa PR.
+- Activer **Squash merge** pour les PR de fonctionnalités. Les règles de validation s’appliquent à tous les contributeurs ; aucune auto-approbation ne remplace la revue croisée.
 - Envisager de désactiver les fusions classiques pour les branches de fonctionnalités si cela ne gêne pas les PR de release ; sinon préciser le mode de fusion dans le titre/description de PR.
 
 **Modèle minimal de PR :**
@@ -226,29 +225,27 @@ Règle métier / ticket lié : ...
 
 ### 10.5 Coordination des branches et migrations
 
-- **Une seule personne ou un seul agent responsable par fonctionnalité à un instant donné.** Les interventions croisées sont possibles après coordination.
+- **Un seul responsable par fonctionnalité à un instant donné.** Les interventions croisées sont possibles après coordination.
 - Avant de modifier une API commune, une entité partagée, une permission globale, une configuration Docker ou une migration Flyway, prévenir l'autre étudiant et préciser le contrat ciblé.
-- Pour Flyway, prévoir une **allocation coordonnée des versions**. Les deux agents ne doivent pas créer indépendamment un même numéro `V...`. Réserver ou renuméroter avant toute fusion ; ne jamais renommer une migration déjà appliquée dans un environnement partagé.
+- Pour Flyway, prévoir une **allocation coordonnée des versions**. Deux contributeurs ne doivent pas créer le même identifiant `V...`. Réserver ou renuméroter avant toute fusion ; ne jamais renommer une migration déjà appliquée dans un environnement partagé.
 - Si `dev` a changé pendant le travail, synchroniser la branche de fonctionnalité **sans supprimer les changements locaux**, relancer les tests et résoudre les conflits avant PR.
 - Ne jamais faire de `git reset --hard`, `git clean -fd`, suppression de branche ou rebase destructif sur du travail non sauvegardé sans accord explicite.
 
-### 10.6 Règles des agents Codex / Antigravity
+### 10.6 Règles de réalisation et de revue
 
-- Au début d'une session : lire `docs/CONVENTIONS.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/MODELE_DONNEES.md` et la tâche attribuée ; vérifier branche active, état Git et PR ouvertes.
-- Ne pas démarrer une tâche si un autre agent travaille déjà sur le même périmètre sans coordination.
-- L'agent peut décider des détails d'implémentation dans son périmètre, exécuter les tests, corriger, committer, pousser sa branche et préparer une PR. Il **ne fusionne pas** sur `dev` / `main` sans la revue humaine prévue.
-- En fin de tâche ou interruption : consigner branche, commits, travaux terminés/partiels, commandes de tests exécutées, conflits et prochaine action. Utiliser `git log` et le diff comme source de vérité, pas seulement la mémoire de conversation.
-- Lors d'une reprise : inspecter les modifications déjà présentes et éviter de recommencer ou de dupliquer le travail.
+- Au début d'un lot, consulter les spécifications, la branche active, l'état Git et les PR ouvertes.
+- Ne pas intervenir simultanément sur un même périmètre sans coordination.
+- Les détails d'implémentation peuvent être décidés dans le périmètre attribué, puis testés et commités sur une branche dédiée. Les fusions vers `dev` ou `main` exigent une revue croisée.
+- À chaque lot ou interruption, consigner le travail livré, les tests réellement exécutés, les contrats impactés et la prochaine action.
+- Lors d'une reprise, inspecter l'historique Git et les modifications existantes avant de reprendre le travail.
 
-## 11. Coordination des deux agents IA
+## 11. Coordination du développement
 
-- Une **fonctionnalité a un responsable initial**, mais l'autre étudiant peut intervenir après coordination. Éviter les modifications simultanées du même module ou de la même migration.
-- Les agents partagent les **documents techniques versionnés** dans `docs/`, même si leurs instructions personnelles (`AGENTS.md` ou règles Antigravity) et le cahier des charges complet sont conservés hors Git.
-- Un agent doit vérifier l'état courant du dépôt et lire les docs pertinentes **avant** de coder ; ne pas considérer son contexte précédent comme toujours à jour.
-- En cloud, aucun accès implicite aux fichiers privés locaux. Les transmettre via un moyen adapté avant d'attendre leur application.
-- En cas d'ambiguïté métier, produire une question et un choix recommandé plutôt qu'inventer ; continuer les sous-tâches indépendantes si possible.
-- Les agents peuvent être très autonomes **sur le code de développement et leurs branches de fonctionnalité**, mais ils ne prennent pas seuls les décisions structurantes, les fusions vers `dev` / `main` ou les actions risquées en production.
-- Aucun document d'instructions ne garantit une exécution continue ni la relance automatique d'un agent par un autre ; cela exige un orchestrateur ou une tâche programmée configurée séparément.
+- Une **fonctionnalité a un responsable initial**, mais un autre contributeur peut intervenir après coordination.
+- Les documents partagés dans `docs/` constituent la référence technique commune.
+- Les comptes rendus s'appuient sur les commits, les PR et les tests, pas uniquement sur les échanges informels.
+- Les décisions structurantes, les fusions et les opérations sensibles en production nécessitent un accord des responsables du projet.
+- Chaque changement de contrat entre modules doit être annoncé et documenté avant intégration.
 
 ### Bilan reproductible d'un lot
 
@@ -303,10 +300,12 @@ Une interface seulement dessinée, un endpoint sans connexion aux données, ou u
 **Règle générale :** on cherche une solution simple, sûre, explicable et maintenable pour le RCT, pas une complexité destinée uniquement à impressionner le jury.
 
 
-## 13. Alignement technique et responsabilités transverses (08/12/2026)
+## 15. Socles techniques transverses
 
-Les versions retenues, l'ordre du bootstrap et les propriétaires des socles communs sont centralisés dans [`BOOTSTRAP_DECISIONS.md`](./BOOTSTRAP_DECISIONS.md). Codex seul prend la PR `feat/project-bootstrap` depuis `origin/dev`, pendant que Théo audite O-Kit.
-
-Pour les montants, `BIGINT`/`long`/entiers JSON sous bornes JS sont la seule convention intermodules. Le socle `notifications` (outbox), le socle `audit` et l'interface `finance.PaymentGateway` appartiennent initialement à Matteo/Codex ; Théo les consomme depuis des interfaces publiques.
-
-`docs/PROGRESS.md` est un index stable et les bilans sont répartis entre `docs/progress/matteo.md` et `docs/progress/theo.md`.
+- Les montants financiers sont échangés en centimes entiers (`BIGINT` en PostgreSQL, `long` en Java et entier JSON dans les limites de précision JavaScript) ; les calculs financiers ne reposent pas sur des flottants.
+- Le module `notifications` met à disposition une outbox persistante et des interfaces d'envoi réutilisables par les fonctionnalités métier.
+- Le module `audit` centralise les traces des actions sensibles ; les données personnelles ou secrets ne doivent pas être recopiés inutilement dans les journaux.
+- L'interface `finance.PaymentGateway` constitue le contrat de paiement commun aux flux `finance` et `shop`. Les méthodes et événements sont définis avant leur usage intermodules.
+- Les migrations Flyway utilisent le format UTC `VYYYYMMDDHHMMSS__description.sql` ; l'unicité est contrôlée lors de chaque PR. Une migration déjà exécutée dans un environnement partagé n'est pas réécrite.
+- Le socle technique est initialisé dans une PR dédiée `feat/project-bootstrap` vers `dev`, et toute modification ultérieure passe par des PR thématiques.
+- Les paramètres et versions effectives sont figés dans les fichiers de build et d'infrastructure du dépôt ; vérifier la compatibilité des dépendances lors de l'initialisation.

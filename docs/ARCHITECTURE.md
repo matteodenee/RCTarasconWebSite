@@ -2,7 +2,7 @@
 
 > **Version :** 0.1 — architecture cible de préparation du PFE  
 > **Projet :** PFE RC Tarascon, 7 décembre 2026 – 12 février 2027  
-> **Destinataires :** Matteo, Théo, Codex et Antigravity  
+> **Destinataires :** équipe de développement  
 > **Statut :** monolithe modulaire **validé** par les deux étudiants ; choix d'implémentation détaillés proposés et à vérifier au démarrage.
 
 ## 1. Objet et références
@@ -191,7 +191,7 @@ Il s'agit d'une **convention proposée**, pas d'une obligation de multiplier les
 - Éviter `hibernate.ddl-auto=update` comme mécanisme de production : le schéma évolue par migrations explicites.
 - UUID pour identifiants ; montants en centimes entiers ; timestamps UTC côté stockage (`TIMESTAMPTZ`), dates métiers en `DATE`.
 - Utiliser des transactions de service pour les opérations critiques, avec contraintes SQL en complément des validations Java.
-- Aucune migration générée par un agent sur des données de production sans revue humaine et sauvegarde.
+- Aucune migration sur des données de production sans revue humaine et sauvegarde.
 
 ## 6. Frontend React / TypeScript
 
@@ -297,7 +297,7 @@ O-Kit utilise React / React Native, Spring Boot, PostgreSQL et une architecture 
 
 Les objectifs chiffrés de performances (latence, utilisateurs simultanés) devront être **mesurés et fixés** une fois un parcours V1 opérationnel. Ne pas inventer un SLA sans mesure.
 
-## 11. Git, travail à deux et agents IA
+## 11. Git et collaboration
 
 ### 11.1 Répartition initiale (proposition révisable)
 
@@ -312,10 +312,10 @@ Chaque étudiant peut intervenir sur l'ensemble du code **après coordination**.
 ### 11.2 Flux de travail
 
 - `main` protégé ; branche courte `feat/<module>-<fonction>`, `fix/<module>-<sujet>` ; Pull Request relue par l'autre étudiant.
-- Pour une fonction traversant deux modules, convenir du contrat (`docs/API.md`, interfaces Java, DTO) **avant** de lancer les agents simultanément.
+- Pour une fonction traversant deux modules, convenir du contrat (`docs/API.md`, interfaces Java, DTO) **avant** de commencer les développements parallèles.
 - Les changements de structure SQL partagée ne sont pas développés concurremment sans coordination ; migrations numérotées et ordonnées avec soin.
 - Un agent peut développer, tester, corriger et committer **sur sa branche dédiée** sans nouvelle autorisation à chaque fichier, dans la limite des permissions accordées par l'étudiant.
-- Ne pas autoriser aux agents les actions destructives sur la production, la rotation de secrets, la suppression d'historiques financiers ou le changement de règles métier sans validation humaine.
+- Ne pas réaliser d’actions destructives sur la production, la rotation de secrets, la suppression d'historiques financiers ou le changement de règles métier sans validation humaine.
 - Lorsqu'une spécification est incomplète, conserver le point dans la PR / rapport ; ne pas inventer une règle irréversible.
 
 ### 11.3 Comptes rendus reproductibles
@@ -334,11 +334,11 @@ Décisions humaines nécessaires :
 Prochaine tâche recommandée :
 ```
 
-Un identifiant de commit ou de tag de référence est conservé pour comparer deux bilans. **Codex et Antigravity ne sont pas supposés se relancer automatiquement l'un l'autre** ; un tel enchaînement demandera une orchestration explicite et une configuration adaptée. Aucune exécution continue n'est garantie par le simple fichier `AGENTS.md`.
+Un identifiant de commit ou de tag de référence est conservé pour comparer deux bilans. Les reprises de développement s'appuient sur les commits, les PR et les comptes rendus versionnés ; aucun mécanisme de reprise automatique n'est présumé.
 
-### 11.4 Instructions privées des agents
+### 11.4 Documentation et informations confidentielles
 
-Le cahier des charges et les instructions personnalisées peuvent être conservés **hors Git**, et partagés directement entre Matteo et Théo. Ils ne doivent contenir aucun mot de passe en clair. Les fichiers de règles locales doivent être chargés explicitement dans le contexte des agents ; pour un agent cloud, les fichiers hors dépôt ne seront pas accessibles sans transmission/configuration.
+Les documents techniques nécessaires au développement sont versionnés. Les fichiers de configuration individuelle, identifiants, secrets et données personnelles restent hors du dépôt. Les informations nécessaires au travail commun doivent être accessibles aux deux contributeurs.
 
 ## 12. Déploiement et exploitation
 
@@ -397,3 +397,4 @@ flowchart LR
 ---
 
 **Critères de validation de cette V0.1 :** les deux étudiants approuvent les frontières des modules, la structure du dépôt et les règles de coordination ; les décisions ouvertes restent visibles et ne sont pas interprétées comme déjà tranchées.
+
