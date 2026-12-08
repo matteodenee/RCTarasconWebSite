@@ -2,12 +2,12 @@
 
 > **Version :** 0.1 — proposition de conception à valider avant implémentation  
 > **Projet :** PFE RC Tarascon 2026–2027  
-> **Destinataires :** équipe de développement (Matteo, Théo), Codex et Antigravity  
+> **Destinataires :** équipe de développement (Matteo et Théo)  
 > **Statut :** spécification technique, **pas** un script SQL ni des migrations prêtes à exécuter.
 
 ## 1. Objet et principes
 
-Ce document formalise les données et leurs relations pour une **application web monolithique modulaire** (React/TypeScript, Spring Boot, PostgreSQL). Il constitue une référence partagée pour deux développeurs travaillant par fonctionnalités complètes. L'architecture monolithique modulaire a été validée par les deux développeurs ; l'éventuelle réutilisation de code O-Kit doit faire l'objet d'un audit avant d'implémenter la boutique.
+Ce document formalise les données et leurs relations pour une **application web monolithique modulaire** (Next.js App Router/React/TypeScript, Spring Boot, PostgreSQL). Il constitue une référence partagée pour deux développeurs travaillant par fonctionnalités complètes. L'architecture monolithique modulaire a été validée par les deux développeurs ; l'éventuelle réutilisation de code O-Kit doit faire l'objet d'un audit avant d'implémenter la boutique.
 
 ### Décisions fonctionnelles validées
 
@@ -434,11 +434,11 @@ Les contrôles complets (champs sensibles, périmètres équipe, délégations b
 6. **Dotations et boutique :** développements en parallèle **après** stabilisation du catalogue et des contrats partagés.
 7. **Notifications, site public et audit :** intégration progressive, tests de bout en bout, déploiement et documentation.
 
-### Règles de collaboration Codex / Antigravity
+### Règles de collaboration technique
 
 - Un **propriétaire fonctionnel initial** par lot, modifications croisées possibles après coordination.
 - Chaque changement du schéma partagé = migration Flyway versionnée, description de compatibilité et tests ; ne jamais modifier une migration déjà exécutée dans un environnement partagé.
-- Lorsqu'un agent découvre une ambiguïté métier, il doit la signaler dans une proposition/PR, **pas l'inventer**.
+- Lorsqu’un développeur découvre une ambiguïté métier, il doit la signaler dans une proposition/PR, **pas l’inventer**.
 - Documentation de conception plus détaillée hors dépôt possible ; **ce document et les contrats d'API nécessaires à la compilation restent versionnés dans Git**.
 - Avant fusion : build backend/frontend, tests pertinents, vérification migration sur base vierge, contrôle de permissions et revue de l'autre étudiant.
 

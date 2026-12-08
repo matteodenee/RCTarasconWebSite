@@ -17,7 +17,7 @@
 
 | Sujet | Convention |
 |---|---|
-| Frontend | React + TypeScript + Vite, Tailwind CSS ; Node 24 LTS, npm, responsive ; versions correctives figées au bootstrap |
+| Frontend | Next.js App Router + React + TypeScript + Tailwind CSS ; Node 24 LTS, npm, responsive ; versions exactes figées au bootstrap |
 | Backend | Java 21 LTS, Spring Boot 4.1.x, Maven, package `fr.rctarascon.platform` ; versions exactes testées et figées au bootstrap |
 | Base | PostgreSQL 17, migrations Flyway `VYYYYMMDDHHMMSS__description.sql` (UTC) |
 | Authentification | Spring Security, sessions sécurisées par cookie ; pas de Keycloak en V1 sauf décision explicite |
@@ -28,7 +28,7 @@
 | Fuseau et dates | Stocker les instants en UTC ; afficher les dates/heures à l'utilisateur selon `Europe/Paris` |
 | Argent | Centimes entiers **partout** : `BIGINT` PostgreSQL, `long` Java, JSON entier sous limites JS ; pas de `float`/`double` ni de `BigDecimal` métier |
 
-Éviter l'introduction d'une deuxième stack (Node backend, ORM différent, microservice, autre SGBD) sans bénéfice mesurable et décision commune.
+Le serveur Node.js utilisé par Next.js sert exclusivement le rendu et l’interface. Éviter un **deuxième backend métier** (autre ORM, microservice ou SGBD) sans bénéfice mesurable et décision commune.
 
 ## 3. Organisation des dossiers
 
@@ -65,8 +65,9 @@ La structure interne précise se trouve dans `ARCHITECTURE.md`. Les modules mét
 - Les interfaces entre modules ont un propriétaire. Éviter les accès directs aux repositories ou entités internes d'un autre module ; exposer une interface métier ciblée ou un événement interne documenté.
 - Privilégier des fonctions lisibles, des noms descriptifs et des commentaires qui expliquent le **pourquoi**, plutôt que répéter le code.
 
-## 5. Conventions frontend (React + TypeScript)
+## 5. Conventions frontend (Next.js App Router + React + TypeScript)
 
+- Utiliser Next.js **App Router** ; préférer les composants serveur pour l’affichage public et les composants clients uniquement pour les interactions nécessaires (`use client`).
 - Préférer des composants fonctionnels typés ; éviter `any` sauf cas exceptionnel documenté.
 - Organisation recommandée **par fonctionnalité** : composants, hooks, appels API, types et tests proches du module concerné ; composants génériques dans un espace partagé.
 - Le frontend ne contient pas la logique d'autorisation de confiance : les droits affichés servent à l'ergonomie, le backend décide.
@@ -76,13 +77,18 @@ La structure interne précise se trouve dans `ARCHITECTURE.md`. Les modules mét
 - Accessibilité de base : navigation clavier, labels, erreurs associées aux champs, contrastes lisibles et états de focus.
 - Éviter les écrans supplémentaires qui ajoutent du travail (par exemple **pas de tableau dédié de suivi des invitations** ; un état discret sur la fiche membre suffit).
 - Les dotations et les commandes boutique restent deux parcours distincts, même si le catalogue est partagé.
+- Les pages publiques utilisent des métadonnées SEO, des URL lisibles, un sitemap et une stratégie de révalidation documentée pour les actualités ; les pages privées ne doivent jamais être indexées.
+- Ne pas mettre en cache publiquement le contenu personnalisé (session, membre, enfant, achat, paiement). Les décisions d’autorisation relèvent exclusivement de Spring Boot.
+- L’API Spring Boot sous `/api/v1` reste la source de vérité ; pas de Server Actions/Route Handlers qui dupliquent ses règles métier. Préférer une même origine HTTPS via reverse proxy pour cookies et CSRF.
+- Pour l’hébergement VPS, utiliser Next.js sous Node.js avec `output: standalone`, `next.config.ts`, Docker et un traitement explicite des assets `/_next/`. Les variables `NEXT_PUBLIC_*` ne doivent jamais contenir de secrets.
+- Verrouiller Node 24 LTS, la version stable compatible de Next.js et les versions React/Tailwind au bootstrap (manifestes + `package-lock.json`), et vérifier les mises à jour de sécurité.
 
 ## 6. Contrat API et compatibilité
 
 - Base `/api/v1`, noms de ressources au pluriel et `kebab-case`, JSON UTF-8 ; identifiants UUID en chaînes, dates `YYYY-MM-DD`, instants ISO 8601 UTC.
 - Respecter les enveloppes de pagination, codes de statut et formats d'erreur définis dans `API.md`. Pour la V1, utiliser `400` pour requête/validation invalide, `409` pour conflit métier/concurrence, pas de `422` ; générer OpenAPI avec springdoc-compatible Boot 4. Ne pas créer un second format de réponse sans accord.
 - Documenter pour toute route : méthode, URL, autorisations, paramètres, DTO, erreurs, effet métier et exemple minimal.
-- Pour une modification incompatible (nom de champ, enum, structure, endpoint), prévenir l'autre développeur **avant** de fusionner la PR. Mettre à jour `API.md`, clients React et tests dans le même lot ou coordonner des changements compatibles en deux étapes.
+- Pour une modification incompatible (nom de champ, enum, structure, endpoint), prévenir l'autre développeur **avant** de fusionner la PR. Mettre à jour `API.md`, clients Next.js et tests dans le même lot ou coordonner des changements compatibles en deux étapes.
 - Ne pas supposer qu'un ID fourni par le client autorise l'accès à un membre, un enfant ou une commande : vérifier la relation et les permissions.
 - Utiliser des clés d'idempotence pour les opérations critiques prévues dans `API.md` : paiements, création de commandes, envois fournisseur. Mettre en place une déduplication persistante côté serveur.
 
@@ -263,7 +269,7 @@ Décisions à valider : ...
 Prochaine tâche recommandée : ...
 ```
 
-Un bilan doit s'appuyer sur `git log`, le diff et des résultats de tests, **pas uniquement sur la mémoire de l'agent**.
+Un bilan doit s'appuyer sur `git log`, le diff et des résultats de tests, **pas uniquement sur un compte rendu non vérifiable**.
 
 ## 12. Critères d'acceptation et définition de « terminé »
 
@@ -281,7 +287,7 @@ Une interface seulement dessinée, un endpoint sans connexion aux données, ou u
 
 ## 13. Environnements et exploitation
 
-- **Local :** PostgreSQL + backend + frontend et service d'emails de test, orchestrés par Docker Compose lorsque pertinent.
+- **Local :** PostgreSQL + backend Spring Boot + frontend Next.js (serveur Node.js) et service d’emails de test, orchestrés par Docker Compose lorsque pertinent.
 - **Intégration/préproduction :** configuration proche de la production, jeu de données fictif, paiements en mode test, vérification des parcours critiques.
 - **Production :** HTTPS, sauvegardes automatisées, procédure de restauration testée, journaux sobres, mises à jour de sécurité et surveillance minimale.
 - Les scripts d'installation doivent être reproductibles par les deux étudiants et documentés. Ne pas dépendre exclusivement d'une machine personnelle ou d'une configuration non versionnée.
@@ -289,7 +295,7 @@ Une interface seulement dessinée, un endpoint sans connexion aux données, ou u
 
 ## 14. Points à figer au démarrage (7 décembre 2026)
 
-- Versions Java/Spring Boot, Node/React, PostgreSQL et outils de build.
+- Versions Java/Spring Boot, Node/Next.js/React/Tailwind, PostgreSQL et outils de build.
 - Choix et commandes exactes des formatteurs, linters et frameworks de test.
 - Stratégie de numérotation des migrations et de CI GitHub.
 - Prestataire de paiement, contrat webhook et politique de remboursement enregistré.
@@ -308,4 +314,5 @@ Une interface seulement dessinée, un endpoint sans connexion aux données, ou u
 - L'interface `finance.PaymentGateway` constitue le contrat de paiement commun aux flux `finance` et `shop`. Les méthodes et événements sont définis avant leur usage intermodules.
 - Les migrations Flyway utilisent le format UTC `VYYYYMMDDHHMMSS__description.sql` ; l'unicité est contrôlée lors de chaque PR. Une migration déjà exécutée dans un environnement partagé n'est pas réécrite.
 - Le socle technique est initialisé dans une PR dédiée `feat/project-bootstrap` vers `dev`, et toute modification ultérieure passe par des PR thématiques.
+- Le bootstrap doit fournir une page publique Next.js indexable, une page privée protégée sans fuite de cache, une route santé Spring Boot, une base Flyway vierge initialisable et une documentation de lancement reproductible.
 - Les paramètres et versions effectives sont figés dans les fichiers de build et d'infrastructure du dépôt ; vérifier la compatibilité des dépendances lors de l'initialisation.
