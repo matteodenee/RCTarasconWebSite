@@ -1,0 +1,11 @@
+first_name;last_name;birth_date;team_code;contact_email;data_kind
+Lucas;Martin;2014-04-12;U12;parent.lucas@example.test;synthetic_demo
+Emma;Dupont;2016-06-05;U10;parent.emma@example.test;synthetic_demo
+Paul;Bernard;2002-08-18;SEN;paul.bernard@example.test;synthetic_demo
+Hugo;Laurent;2012-02-14;U14;parent.hugo@example.test;synthetic_demo
+Lina;Moreau;2018-03-23;U8;parent.lina@example.test;synthetic_demo
+Nathan;Petit;2011-11-02;U16;parent.nathan@example.test;synthetic_demo
+Manon;Garcia;2015-09-17;U12;parent.manon@example.test;synthetic_demo
+Sacha;Roux;2008-05-04;U19;sacha.roux@example.test;synthetic_demo
+Chloé;Fournier;2017-01-26;U10;parent.chloe@example.test;synthetic_demo
+Alex;Durand;2001-12-01;SEN;alex.durand@example.test;synthetic_demo

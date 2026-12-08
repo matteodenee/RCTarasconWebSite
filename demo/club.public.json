@@ -1,0 +1,86 @@
+{
+  "_meta": {
+    "data_kind": "public_verified_reference",
+    "checked_at": "2026-12-08",
+    "source_of_truth": "FFR Mon Club House + Comité départemental 13",
+    "production_publication": "review_with_club_before_go_live",
+    "warnings": [
+      "Les 241 licenciés correspondent explicitement à la saison 2024-2025, pas à un effectif actualisé en 2026-2027.",
+      "Les pratiques FFR répertoriées ne prouvent pas que chaque équipe est active pendant la saison 2026-2027.",
+      "Pas de logo distribué dans cette archive : demander le fichier officiel au club.",
+      "Ne pas confondre RC Tarascon (13150, Bouches-du-Rhône) et US Tarascon XV (09400, Ariège)."
+    ]
+  },
+  "club": {
+    "name": "RC Tarascon",
+    "long_name": "Rugby Club Tarascon",
+    "ffr_code": "5273G",
+    "location": {
+      "street": "Boulevard Alphonse Daudet",
+      "postal_code": "13150",
+      "city": "Tarascon",
+      "department": "Bouches-du-Rhône",
+      "region": "Provence-Alpes-Côte d’Azur",
+      "country": "France"
+    },
+    "contacts": {
+      "email": "rugbyclubtarascon@orange.fr",
+      "phone_display": "06 84 98 47 93",
+      "phone_e164": "+33684984793"
+    },
+    "colors": {
+      "names": [
+        "Jaune",
+        "Rouge"
+      ],
+      "hex_suggested_for_mockup": {
+        "yellow": "#F4C430",
+        "red": "#B91C1C",
+        "ink": "#211D1C",
+        "paper": "#FFF9ED"
+      },
+      "hex_are_official": false
+    },
+    "historical_membership": {
+      "season": "2024-2025",
+      "licensees": 241
+    },
+    "ffr_practice_categories_listed": [
+      "Baby Rugby",
+      "École de rugby -6 ans",
+      "École de rugby -8 ans",
+      "École de rugby -10 ans",
+      "École de rugby -12 ans",
+      "École de rugby -14 ans",
+      "Masculin -16 ans",
+      "Masculin -19 ans",
+      "Masculin +18 ans",
+      "Féminin -18 ans",
+      "Féminin +18 ans",
+      "Rugby loisir avec plaquage"
+    ],
+    "competition_examples": [
+      "Régionale 3 - Championnat Territorial",
+      "Régional 1 U16 - Championnat territorial",
+      "Régional 1 U19 - Championnat territorial"
+    ],
+    "ffr_page": "https://monclubhouse.ffr.fr/clubs/r-c-tarascon",
+    "ffr_committee_page": "https://comitebouchesdurhonerugby.ffr.fr/clubs/r-c-tarascon"
+  },
+  "school_label": {
+    "display_title": "Labellisation de l’école de rugby",
+    "display_badge": null,
+    "status": "requires_club_confirmation_before_publishing",
+    "note": "Rapport de Ligue 2025-2026 mentionne une labellisation 2 étoiles pour RC Tarascon, mais code club imprimé 5279G contre 5273G dans annuaire FFR. Vérifier avec le club et obtenir visuel autorisé."
+  },
+  "homepage_copy": {
+    "hero_title": "Bienvenue au Rugby Club Tarascon",
+    "hero_subtitle": "Un club, plusieurs générations, la passion du rugby.",
+    "about": "Découvrez le RC Tarascon, ses catégories de pratique et ses informations utiles.",
+    "status": "editorial_placeholder_not_official_club_statement"
+  },
+  "public_links": {
+    "club_house": "https://monclubhouse.ffr.fr/clubs/r-c-tarascon",
+    "ffr_committee": "https://comitebouchesdurhonerugby.ffr.fr/clubs/r-c-tarascon"
+  }
+}
