@@ -1,22 +1,22 @@
 # RCT — Journal Matteo
 
-> Initialisé le 08/12/2026. Aucune exécution ou validation technique revendiquée à ce stade.
+> Mis à jour le 08/12/2026 par Codex à partir des preuves Git et des commandes réellement exécutées.
 
 ## État actuel
 
-- Branche active : à renseigner.
-- Dernier commit de référence : à renseigner.
-- PR ouverte : aucune indiquée.
-- Lot : socle technique, identité, membres, inscriptions et finances.
-- Tests exécutés : aucun signalé.
-- Blocages : aucun signalé ; vérifier les prérequis réels.
+- Branche active : `feat/project-bootstrap`, issue de `origin/dev` (`be69298`).
+- Dernier commit de référence : `07039d9` avant le commit final de documentation de cette branche.
+- PR ouverte : à créer vers `dev` après le commit final et le push.
+- Lot : bootstrap technique complet ; authentification non commencée conformément au périmètre.
+- Tests exécutés : backend 10 tests verts ; frontend 3 tests verts, lint sans erreur et build Next.js vert ; images Docker construites et stack complète saine via proxy.
+- Blocages : le port hôte 8080 était déjà utilisé lors de la vérification ; la stack a été validée sur des ports isolés sans interrompre le service existant.
 
 ## Dernier bilan
 
-- Date :
-- Branche / PR / commit :
-- Réalisé et commité :
-- Tests (commandes + résultats) :
-- Contrats API / migrations / événements affectés :
-- Points à coordonner :
-- Prochain lot :
+- Date : 08/12/2026 — Codex.
+- Branche / PR / commit : `feat/project-bootstrap` ; PR vers `dev` à créer ; commits `41f2153` à `07039d9`, puis commit de documentation.
+- Réalisé et commité : configuration locale, backend Spring Boot 4.1.2 modulaire, erreurs HTTP 400/409, contrats paiement/outbox/audit, migration PostgreSQL, accueil Next.js responsive, routes privées `noindex`, Docker Compose, Nginx même origine, sauvegarde et CI.
+- Tests (commandes + résultats) : `mvn -B test` sous Java 21 — 10/10 ; `npm test` — 3/3 ; `npm run lint` — succès ; `npm run build` — succès ; `docker compose config --quiet` — succès ; stack — services sains, `/` et `/actuator/health` à 200, route API anonyme à 401.
+- Contrats API / migrations / événements affectés : `ApiProblem`, `BusinessConflictException`, `PaymentGateway`, `OutboxPublisher`, `AuditTrail` ; migration `V20261208143000__create_outbox_and_audit_tables.sql`.
+- Points à coordonner : confirmer le domaine public avant production ; logo, photos et contenus officiels restent à fournir par le club. Aucune intégration externe réelle n'est activée.
+- Prochain lot : faire relire et fusionner la PR de bootstrap vers `dev`, puis créer une branche courte depuis `origin/dev` pour l'authentification.
