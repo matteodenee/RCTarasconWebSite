@@ -1,12 +1,12 @@
 # RC Tarascon — Conventions de développement et de collaboration
 
-> **Version :** 0.2 — stratégie Git `main` / `dev` validée ; autres conventions techniques à confirmer au démarrage  
+> **Version :** 0.3 — intégration des décisions bootstrap du 08/12/2026 ; versions correctives et compatibilité à vérifier au bootstrap  
 > **Public :** Matteo, Théo, Codex et Antigravity  
 > **Portée :** code, branches Git, tests, contrats, qualité et livraison. Ce document est **versionné dans le dépôt** ; les prompts personnels et le cahier des charges détaillé restent hors dépôt.
 
 ## 1. Références et ordre de résolution
 
-À lire avec : [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`MODELE_DONNEES.md`](./MODELE_DONNEES.md), [`API.md`](./API.md) et [`ROADMAP.md`](./ROADMAP.md).
+À lire avec : [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`MODELE_DONNEES.md`](./MODELE_DONNEES.md), [`API.md`](./API.md) [`ROADMAP.md`](./ROADMAP.md) et [`BOOTSTRAP_DECISIONS.md`](./BOOTSTRAP_DECISIONS.md).
 
 - Les **décisions métier validées** dans les spécifications font autorité pour le comportement fonctionnel ; `MODELE_DONNEES.md` décrit le modèle cible, `API.md` propose les contrats REST, `ARCHITECTURE.md` fixe les frontières techniques et `ROADMAP.md` les priorités.
 - Si deux documents se contredisent, **ne pas inventer une règle** : signaler le conflit dans la PR ou la tâche, proposer une résolution et obtenir un accord de l'équipe avant une modification transversale.
@@ -17,16 +17,16 @@
 
 | Sujet | Convention |
 |---|---|
-| Frontend | React + TypeScript, interface responsive ; version exacte et bibliothèque UI à figer au démarrage |
-| Backend | Java + Spring Boot, un monolithe modulaire ; version Java à figer au démarrage |
-| Base | PostgreSQL, migrations Flyway |
+| Frontend | React + TypeScript + Vite, Tailwind CSS ; Node 24 LTS, npm, responsive ; versions correctives figées au bootstrap |
+| Backend | Java 21 LTS, Spring Boot 4.1.x, Maven, package `fr.rctarascon.platform` ; versions exactes testées et figées au bootstrap |
+| Base | PostgreSQL 17, migrations Flyway `VYYYYMMDDHHMMSS__description.sql` (UTC) |
 | Authentification | Spring Security, sessions sécurisées par cookie ; pas de Keycloak en V1 sauf décision explicite |
 | API | REST JSON sous `/api/v1` ; contrat détaillé dans `API.md` |
 | Source code | Identifiants, classes, variables et noms de fichiers techniques en **anglais** |
 | Interface | Textes affichés aux utilisateurs en **français clair** |
 | Documentation | Français (noms techniques en anglais) |
 | Fuseau et dates | Stocker les instants en UTC ; afficher les dates/heures à l'utilisateur selon `Europe/Paris` |
-| Argent | Entiers en centimes pour l'API ; calcul exact en base et backend ; jamais de `float` |
+| Argent | Centimes entiers **partout** : `BIGINT` PostgreSQL, `long` Java, JSON entier sous limites JS ; pas de `float`/`double` ni de `BigDecimal` métier |
 
 Éviter l'introduction d'une deuxième stack (Node backend, ORM différent, microservice, autre SGBD) sans bénéfice mesurable et décision commune.
 
@@ -43,7 +43,10 @@ rct-platform/
 │   ├── ARCHITECTURE.md
 │   ├── ROADMAP.md
 │   ├── API.md
-│   └── CONVENTIONS.md
+│   ├── CONVENTIONS.md
+│   ├── BOOTSTRAP_DECISIONS.md
+│   ├── PROGRESS.md
+│   └── progress/{matteo,theo}.md
 ├── .github/
 │   └── pull_request_template.md
 ├── .gitignore
@@ -78,7 +81,7 @@ La structure interne précise se trouve dans `ARCHITECTURE.md`. Les modules mét
 ## 6. Contrat API et compatibilité
 
 - Base `/api/v1`, noms de ressources au pluriel et `kebab-case`, JSON UTF-8 ; identifiants UUID en chaînes, dates `YYYY-MM-DD`, instants ISO 8601 UTC.
-- Respecter les enveloppes de pagination, codes de statut et formats d'erreur définis dans `API.md`. Ne pas créer un second format de réponse sans accord.
+- Respecter les enveloppes de pagination, codes de statut et formats d'erreur définis dans `API.md`. Pour la V1, utiliser `400` pour requête/validation invalide, `409` pour conflit métier/concurrence, pas de `422` ; générer OpenAPI avec springdoc-compatible Boot 4. Ne pas créer un second format de réponse sans accord.
 - Documenter pour toute route : méthode, URL, autorisations, paramètres, DTO, erreurs, effet métier et exemple minimal.
 - Pour une modification incompatible (nom de champ, enum, structure, endpoint), prévenir l'autre développeur **avant** de fusionner la PR. Mettre à jour `API.md`, clients React et tests dans le même lot ou coordonner des changements compatibles en deux étapes.
 - Ne pas supposer qu'un ID fourni par le client autorise l'accès à un membre, un enfant ou une commande : vérifier la relation et les permissions.
@@ -87,7 +90,7 @@ La structure interne précise se trouve dans `ARCHITECTURE.md`. Les modules mét
 ## 7. Base de données et migrations
 
 - Une **seule base PostgreSQL** pour le backend principal. Les propriétaires des tables et les relations suivent `MODELE_DONNEES.md`.
-- Les modifications de schéma passent par **Flyway**, dans `backend/src/main/resources/db/migration/` ; nommage recommandé `V<version>__<description_en_snake_case>.sql` (ex. `V12__create_allocation_campaign.sql`). Définir une stratégie de numérotation coordonnée entre les deux branches avant les premières PR concurrentes.
+- Les modifications de schéma passent par **Flyway**, dans `backend/src/main/resources/db/migration/` ; nommage décidé `VYYYYMMDDHHMMSS__<description_en_snake_case>.sql` en UTC (ex. `V20261208150001__create_allocation_campaign.sql`). Vérifier collisions et migrations déjà appliquées avant PR ; un horodatage ne garantit pas l’unicité.
 - **Ne jamais modifier une migration déjà exécutée dans un environnement partagé.** Ajouter une migration corrective.
 - Éviter `hibernate.ddl-auto=update` en environnement partagé/production ; les migrations versionnées font foi.
 - Créer les contraintes utiles en base : clés étrangères, unicités applicables, index nécessaires, interdiction des montants négatifs lorsque pertinent.
@@ -298,3 +301,12 @@ Une interface seulement dessinée, un endpoint sans connexion aux données, ou u
 - Modalités d'hébergement, sauvegardes, sécurité, conservation des données et vérification des exports.
 
 **Règle générale :** on cherche une solution simple, sûre, explicable et maintenable pour le RCT, pas une complexité destinée uniquement à impressionner le jury.
+
+
+## 13. Alignement technique et responsabilités transverses (08/12/2026)
+
+Les versions retenues, l'ordre du bootstrap et les propriétaires des socles communs sont centralisés dans [`BOOTSTRAP_DECISIONS.md`](./BOOTSTRAP_DECISIONS.md). Codex seul prend la PR `feat/project-bootstrap` depuis `origin/dev`, pendant que Théo audite O-Kit.
+
+Pour les montants, `BIGINT`/`long`/entiers JSON sous bornes JS sont la seule convention intermodules. Le socle `notifications` (outbox), le socle `audit` et l'interface `finance.PaymentGateway` appartiennent initialement à Matteo/Codex ; Théo les consomme depuis des interfaces publiques.
+
+`docs/PROGRESS.md` est un index stable et les bilans sont répartis entre `docs/progress/matteo.md` et `docs/progress/theo.md`.
