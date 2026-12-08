@@ -1,12 +1,12 @@
 # RC Tarascon — Conventions de développement et de collaboration
 
-> **Version :** 0.2 — stratégie Git `main` / `dev` validée ; autres conventions techniques à confirmer au démarrage  
-> **Public :** Matteo, Théo, Codex et Antigravity  
-> **Portée :** code, branches Git, tests, contrats, qualité et livraison. Ce document est **versionné dans le dépôt** ; les prompts personnels et le cahier des charges détaillé restent hors dépôt.
+> **Version :** 0.4 — conventions techniques et de collaboration validées le 08/12/2026 ; compatibilité à vérifier au démarrage  
+> **Public :** équipe de développement et contributeurs  
+> **Portée :** code, branches Git, tests, contrats, qualité et livraison. Ce document est **versionné dans le dépôt** ; les instructions de travail individuelles restent hors dépôt.
 
 ## 1. Références et ordre de résolution
 
-À lire avec : [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`MODELE_DONNEES.md`](./MODELE_DONNEES.md), [`API.md`](./API.md) et [`ROADMAP.md`](./ROADMAP.md).
+À lire avec : [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`MODELE_DONNEES.md`](./MODELE_DONNEES.md), [`API.md`](./API.md), [`ROADMAP.md`](./ROADMAP.md) et [`PROGRESS.md`](./PROGRESS.md).
 
 - Les **décisions métier validées** dans les spécifications font autorité pour le comportement fonctionnel ; `MODELE_DONNEES.md` décrit le modèle cible, `API.md` propose les contrats REST, `ARCHITECTURE.md` fixe les frontières techniques et `ROADMAP.md` les priorités.
 - Si deux documents se contredisent, **ne pas inventer une règle** : signaler le conflit dans la PR ou la tâche, proposer une résolution et obtenir un accord de l'équipe avant une modification transversale.
@@ -17,18 +17,18 @@
 
 | Sujet | Convention |
 |---|---|
-| Frontend | React + TypeScript, interface responsive ; version exacte et bibliothèque UI à figer au démarrage |
-| Backend | Java + Spring Boot, un monolithe modulaire ; version Java à figer au démarrage |
-| Base | PostgreSQL, migrations Flyway |
+| Frontend | Next.js App Router + React + TypeScript + Tailwind CSS ; Node 24 LTS, npm, responsive ; versions exactes figées au bootstrap |
+| Backend | Java 21 LTS, Spring Boot 4.1.x, Maven, package `fr.rctarascon.platform` ; versions exactes testées et figées au bootstrap |
+| Base | PostgreSQL 17, migrations Flyway `VYYYYMMDDHHMMSS__description.sql` (UTC) |
 | Authentification | Spring Security, sessions sécurisées par cookie ; pas de Keycloak en V1 sauf décision explicite |
 | API | REST JSON sous `/api/v1` ; contrat détaillé dans `API.md` |
 | Source code | Identifiants, classes, variables et noms de fichiers techniques en **anglais** |
 | Interface | Textes affichés aux utilisateurs en **français clair** |
 | Documentation | Français (noms techniques en anglais) |
 | Fuseau et dates | Stocker les instants en UTC ; afficher les dates/heures à l'utilisateur selon `Europe/Paris` |
-| Argent | Entiers en centimes pour l'API ; calcul exact en base et backend ; jamais de `float` |
+| Argent | Centimes entiers **partout** : `BIGINT` PostgreSQL, `long` Java, JSON entier sous limites JS ; pas de `float`/`double` ni de `BigDecimal` métier |
 
-Éviter l'introduction d'une deuxième stack (Node backend, ORM différent, microservice, autre SGBD) sans bénéfice mesurable et décision commune.
+Le serveur Node.js utilisé par Next.js sert exclusivement le rendu et l’interface. Éviter un **deuxième backend métier** (autre ORM, microservice ou SGBD) sans bénéfice mesurable et décision commune.
 
 ## 3. Organisation des dossiers
 
@@ -43,7 +43,9 @@ rct-platform/
 │   ├── ARCHITECTURE.md
 │   ├── ROADMAP.md
 │   ├── API.md
-│   └── CONVENTIONS.md
+│   ├── CONVENTIONS.md
+│   ├── PROGRESS.md
+│   └── progress/{matteo,theo}.md
 ├── .github/
 │   └── pull_request_template.md
 ├── .gitignore
@@ -63,8 +65,9 @@ La structure interne précise se trouve dans `ARCHITECTURE.md`. Les modules mét
 - Les interfaces entre modules ont un propriétaire. Éviter les accès directs aux repositories ou entités internes d'un autre module ; exposer une interface métier ciblée ou un événement interne documenté.
 - Privilégier des fonctions lisibles, des noms descriptifs et des commentaires qui expliquent le **pourquoi**, plutôt que répéter le code.
 
-## 5. Conventions frontend (React + TypeScript)
+## 5. Conventions frontend (Next.js App Router + React + TypeScript)
 
+- Utiliser Next.js **App Router** ; préférer les composants serveur pour l’affichage public et les composants clients uniquement pour les interactions nécessaires (`use client`).
 - Préférer des composants fonctionnels typés ; éviter `any` sauf cas exceptionnel documenté.
 - Organisation recommandée **par fonctionnalité** : composants, hooks, appels API, types et tests proches du module concerné ; composants génériques dans un espace partagé.
 - Le frontend ne contient pas la logique d'autorisation de confiance : les droits affichés servent à l'ergonomie, le backend décide.
@@ -74,20 +77,25 @@ La structure interne précise se trouve dans `ARCHITECTURE.md`. Les modules mét
 - Accessibilité de base : navigation clavier, labels, erreurs associées aux champs, contrastes lisibles et états de focus.
 - Éviter les écrans supplémentaires qui ajoutent du travail (par exemple **pas de tableau dédié de suivi des invitations** ; un état discret sur la fiche membre suffit).
 - Les dotations et les commandes boutique restent deux parcours distincts, même si le catalogue est partagé.
+- Les pages publiques utilisent des métadonnées SEO, des URL lisibles, un sitemap et une stratégie de révalidation documentée pour les actualités ; les pages privées ne doivent jamais être indexées.
+- Ne pas mettre en cache publiquement le contenu personnalisé (session, membre, enfant, achat, paiement). Les décisions d’autorisation relèvent exclusivement de Spring Boot.
+- L’API Spring Boot sous `/api/v1` reste la source de vérité ; pas de Server Actions/Route Handlers qui dupliquent ses règles métier. Préférer une même origine HTTPS via reverse proxy pour cookies et CSRF.
+- Pour l’hébergement VPS, utiliser Next.js sous Node.js avec `output: standalone`, `next.config.ts`, Docker et un traitement explicite des assets `/_next/`. Les variables `NEXT_PUBLIC_*` ne doivent jamais contenir de secrets.
+- Verrouiller Node 24 LTS, la version stable compatible de Next.js et les versions React/Tailwind au bootstrap (manifestes + `package-lock.json`), et vérifier les mises à jour de sécurité.
 
 ## 6. Contrat API et compatibilité
 
 - Base `/api/v1`, noms de ressources au pluriel et `kebab-case`, JSON UTF-8 ; identifiants UUID en chaînes, dates `YYYY-MM-DD`, instants ISO 8601 UTC.
-- Respecter les enveloppes de pagination, codes de statut et formats d'erreur définis dans `API.md`. Ne pas créer un second format de réponse sans accord.
+- Respecter les enveloppes de pagination, codes de statut et formats d'erreur définis dans `API.md`. Pour la V1, utiliser `400` pour requête/validation invalide, `409` pour conflit métier/concurrence, pas de `422` ; générer OpenAPI avec springdoc-compatible Boot 4. Ne pas créer un second format de réponse sans accord.
 - Documenter pour toute route : méthode, URL, autorisations, paramètres, DTO, erreurs, effet métier et exemple minimal.
-- Pour une modification incompatible (nom de champ, enum, structure, endpoint), prévenir l'autre développeur **avant** de fusionner la PR. Mettre à jour `API.md`, clients React et tests dans le même lot ou coordonner des changements compatibles en deux étapes.
+- Pour une modification incompatible (nom de champ, enum, structure, endpoint), prévenir l'autre développeur **avant** de fusionner la PR. Mettre à jour `API.md`, clients Next.js et tests dans le même lot ou coordonner des changements compatibles en deux étapes.
 - Ne pas supposer qu'un ID fourni par le client autorise l'accès à un membre, un enfant ou une commande : vérifier la relation et les permissions.
 - Utiliser des clés d'idempotence pour les opérations critiques prévues dans `API.md` : paiements, création de commandes, envois fournisseur. Mettre en place une déduplication persistante côté serveur.
 
 ## 7. Base de données et migrations
 
 - Une **seule base PostgreSQL** pour le backend principal. Les propriétaires des tables et les relations suivent `MODELE_DONNEES.md`.
-- Les modifications de schéma passent par **Flyway**, dans `backend/src/main/resources/db/migration/` ; nommage recommandé `V<version>__<description_en_snake_case>.sql` (ex. `V12__create_allocation_campaign.sql`). Définir une stratégie de numérotation coordonnée entre les deux branches avant les premières PR concurrentes.
+- Les modifications de schéma passent par **Flyway**, dans `backend/src/main/resources/db/migration/` ; nommage décidé `VYYYYMMDDHHMMSS__<description_en_snake_case>.sql` en UTC (ex. `V20261208150001__create_allocation_campaign.sql`). Vérifier collisions et migrations déjà appliquées avant PR ; un horodatage ne garantit pas l’unicité.
 - **Ne jamais modifier une migration déjà exécutée dans un environnement partagé.** Ajouter une migration corrective.
 - Éviter `hibernate.ddl-auto=update` en environnement partagé/production ; les migrations versionnées font foi.
 - Créer les contraintes utiles en base : clés étrangères, unicités applicables, index nécessaires, interdiction des montants négatifs lorsque pertinent.
@@ -118,13 +126,13 @@ La structure interne précise se trouve dans `ARCHITECTURE.md`. Les modules mét
 4. Au moins un scénario de bout en bout pour les parcours critiques au niveau d'intégration pertinent.
 5. Vérification du build et des outils de formatage/lint du projet.
 
-Les outils exacts (JUnit/Mockito/Testcontainers ; Vitest/Testing Library ; Playwright ; formatteurs/lint) sont des **propositions à figer au bootstrap**, avec leurs commandes documentées dans `README.md`. Les agents ne doivent pas déclarer « tests passés » sans fournir les commandes exécutées et leurs résultats. En cas d'impossibilité d'exécuter un test, indiquer clairement pourquoi.
+Les outils exacts (JUnit/Mockito/Testcontainers ; Vitest/Testing Library ; Playwright ; formatteurs/lint) sont des **propositions à figer au bootstrap**, avec leurs commandes documentées dans `README.md`. Un test ne doit pas être déclaré « passé » sans préciser les commandes exécutées et leurs résultats. En cas d'impossibilité d'exécuter un test, indiquer clairement pourquoi.
 
 **Exemples de scénarios à couvrir** : association parent/enfant avec vérification ; renouvellement saisonnier sans duplication ; changement d'équipe avec historique ; réduction appliquée uniquement par directeur ; paiements partiels et trop-perçu ; tailles de dotation à reconfirmer ; panier multi-fournisseurs et remise complète ; envoi fournisseur idempotent.
 
 ## 10. Git — stratégie de branches `main` / `dev` / fonctionnalités
 
-**Stratégie validée pour le PFE :** `main` représente les versions stables ; `dev` est la branche d’intégration commune ; **aucun développement direct sur ces deux branches**. Chaque changement passe par une branche courte et une Pull Request (PR). Une branche appartient à une tâche, **pas** de manière permanente à Codex, Antigravity ou à un étudiant.
+**Stratégie validée pour le PFE :** `main` représente les versions stables ; `dev` est la branche d’intégration commune ; **aucun développement direct sur ces deux branches**. Chaque changement passe par une branche courte et une Pull Request (PR). Une branche appartient à une tâche, **pas** de manière permanente à un outil ou à un étudiant.
 
 ```text
 main                         # version stable, démontrable ou livrable
@@ -150,14 +158,14 @@ main                         # version stable, démontrable ou livrable
 | `refactor/<sujet>` | Refactorisation sans nouveau comportement | `dev` à jour | `dev` |
 | `hotfix/<sujet>` | Correction urgente de la version stable | `main` à jour | `main`, puis report dans `dev` |
 
-- Un nom de branche est court et descriptif, en minuscules et `kebab-case` : `feat/members-import` ; ne pas créer `matteo`, `theo`, `codex` ou `antigravity` comme branches permanentes.
+- Un nom de branche est court et descriptif, en minuscules et `kebab-case` : `feat/members-import` ; ne pas créer de branches personnelles permanentes.
 - Au démarrage, après publication des documents sur `main`, créer `dev` depuis `main` et la publier. Définir les protections avant les développements parallèles.
 - **La branche par défaut GitHub peut rester `main`.** L'important est que les PR des fonctionnalités ciblent **explicitement `dev`** ; ne pas changer la branche par défaut dans le seul but de forcer les PR vers `dev`.
-- Le repo `docs/` est versionné ; `AGENTS.md` et les spécifications privées restent non suivis conformément au choix de l'équipe (règles `gitignore` vérifiées). Les contrats partagés utiles à compiler et tester doivent rester dans Git.
+- Les spécifications et les contrats techniques nécessaires au développement sont versionnés dans `docs/`. Les configurations personnelles, informations confidentielles et secrets restent hors du dépôt.
 
 ### 10.2 Cycle standard d'une fonctionnalité
 
-1. Vérifier `git status`, `git branch --show-current` et les PR en cours. Ne jamais écraser des modifications non commités de l'autre étudiant ou agent.
+1. Vérifier `git status`, `git branch --show-current` et les PR en cours. Ne jamais écraser des modifications non commités d’un autre contributeur.
 2. Mettre à jour `dev` depuis `origin/dev`, puis **créer une nouvelle branche depuis cette version** : `git switch dev && git pull --ff-only origin dev && git switch -c feat/<sujet>`.
 3. Développer une fonctionnalité de bout en bout, effectuer des commits intermédiaires atomiques, exécuter les tests adaptés, mettre à jour API/documentation/migrations si elles changent.
 4. Pousser **uniquement sa branche** : `git push -u origin feat/<sujet>` ; ouvrir une PR **vers `dev`**, avec description, tests, captures utiles et risques connus.
@@ -165,7 +173,7 @@ main                         # version stable, démontrable ou livrable
 6. Fusionner par **Squash and merge** vers `dev` après approbation et contrôles réussis, pour un historique d'intégration lisible. Supprimer la branche distante après fusion ; conserver l'historique de la PR.
 7. Tester régulièrement les parcours transversaux sur `dev`. Quand un ensemble est stabilisé, ouvrir une PR **`dev` → `main`**, vérifier la CI et les tests de non-régression, puis fusionner et créer si utile un tag `v0.x.y`. Pour cette PR de release, préférer une fusion qui conserve les commits de `dev` plutôt qu'un squash massif ; garder les branches synchronisées après la release.
 
-> Les agents ont l'autorisation de **committer et pousser leurs branches de fonctionnalités**. Ils ne poussent **jamais** directement sur `dev` ou `main`, ne fusionnent pas leurs PR sans l'accord prévu et ne désactivent pas les protections.
+> Les contributeurs peuvent **committer et pousser leurs branches de fonctionnalités**. Aucun push direct sur `dev` ou `main`, ni fusion sans la revue prévue, ni contournement des protections.
 
 ### 10.3 Format et qualité des commits
 
@@ -194,7 +202,7 @@ ci: add backend test workflow
 - Exiger **au moins une approbation de l'autre étudiant**. Si les limites du plan ou la taille de l'équipe empêchent une règle automatique, appliquer la revue manuellement et le signaler dans la PR.
 - Exiger des vérifications CI (build, tests, lint) avant la fusion ; configurer ces statuts lorsque les workflows existent.
 - Rejeter les conversations non résolues et éviter les fusions avec conflits.
-- Activer **Squash merge** pour les PR de fonctionnalités. Ne pas laisser un agent contourner ces règles ou auto-approuver sa PR.
+- Activer **Squash merge** pour les PR de fonctionnalités. Les règles de validation s’appliquent à tous les contributeurs ; aucune auto-approbation ne remplace la revue croisée.
 - Envisager de désactiver les fusions classiques pour les branches de fonctionnalités si cela ne gêne pas les PR de release ; sinon préciser le mode de fusion dans le titre/description de PR.
 
 **Modèle minimal de PR :**
@@ -223,29 +231,27 @@ Règle métier / ticket lié : ...
 
 ### 10.5 Coordination des branches et migrations
 
-- **Une seule personne ou un seul agent responsable par fonctionnalité à un instant donné.** Les interventions croisées sont possibles après coordination.
+- **Un seul responsable par fonctionnalité à un instant donné.** Les interventions croisées sont possibles après coordination.
 - Avant de modifier une API commune, une entité partagée, une permission globale, une configuration Docker ou une migration Flyway, prévenir l'autre étudiant et préciser le contrat ciblé.
-- Pour Flyway, prévoir une **allocation coordonnée des versions**. Les deux agents ne doivent pas créer indépendamment un même numéro `V...`. Réserver ou renuméroter avant toute fusion ; ne jamais renommer une migration déjà appliquée dans un environnement partagé.
+- Pour Flyway, prévoir une **allocation coordonnée des versions**. Deux contributeurs ne doivent pas créer le même identifiant `V...`. Réserver ou renuméroter avant toute fusion ; ne jamais renommer une migration déjà appliquée dans un environnement partagé.
 - Si `dev` a changé pendant le travail, synchroniser la branche de fonctionnalité **sans supprimer les changements locaux**, relancer les tests et résoudre les conflits avant PR.
 - Ne jamais faire de `git reset --hard`, `git clean -fd`, suppression de branche ou rebase destructif sur du travail non sauvegardé sans accord explicite.
 
-### 10.6 Règles des agents Codex / Antigravity
+### 10.6 Règles de réalisation et de revue
 
-- Au début d'une session : lire `docs/CONVENTIONS.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/MODELE_DONNEES.md` et la tâche attribuée ; vérifier branche active, état Git et PR ouvertes.
-- Ne pas démarrer une tâche si un autre agent travaille déjà sur le même périmètre sans coordination.
-- L'agent peut décider des détails d'implémentation dans son périmètre, exécuter les tests, corriger, committer, pousser sa branche et préparer une PR. Il **ne fusionne pas** sur `dev` / `main` sans la revue humaine prévue.
-- En fin de tâche ou interruption : consigner branche, commits, travaux terminés/partiels, commandes de tests exécutées, conflits et prochaine action. Utiliser `git log` et le diff comme source de vérité, pas seulement la mémoire de conversation.
-- Lors d'une reprise : inspecter les modifications déjà présentes et éviter de recommencer ou de dupliquer le travail.
+- Au début d'un lot, consulter les spécifications, la branche active, l'état Git et les PR ouvertes.
+- Ne pas intervenir simultanément sur un même périmètre sans coordination.
+- Les détails d'implémentation peuvent être décidés dans le périmètre attribué, puis testés et commités sur une branche dédiée. Les fusions vers `dev` ou `main` exigent une revue croisée.
+- À chaque lot ou interruption, consigner le travail livré, les tests réellement exécutés, les contrats impactés et la prochaine action.
+- Lors d'une reprise, inspecter l'historique Git et les modifications existantes avant de reprendre le travail.
 
-## 11. Coordination des deux agents IA
+## 11. Coordination du développement
 
-- Une **fonctionnalité a un responsable initial**, mais l'autre étudiant peut intervenir après coordination. Éviter les modifications simultanées du même module ou de la même migration.
-- Les agents partagent les **documents techniques versionnés** dans `docs/`, même si leurs instructions personnelles (`AGENTS.md` ou règles Antigravity) et le cahier des charges complet sont conservés hors Git.
-- Un agent doit vérifier l'état courant du dépôt et lire les docs pertinentes **avant** de coder ; ne pas considérer son contexte précédent comme toujours à jour.
-- En cloud, aucun accès implicite aux fichiers privés locaux. Les transmettre via un moyen adapté avant d'attendre leur application.
-- En cas d'ambiguïté métier, produire une question et un choix recommandé plutôt qu'inventer ; continuer les sous-tâches indépendantes si possible.
-- Les agents peuvent être très autonomes **sur le code de développement et leurs branches de fonctionnalité**, mais ils ne prennent pas seuls les décisions structurantes, les fusions vers `dev` / `main` ou les actions risquées en production.
-- Aucun document d'instructions ne garantit une exécution continue ni la relance automatique d'un agent par un autre ; cela exige un orchestrateur ou une tâche programmée configurée séparément.
+- Une **fonctionnalité a un responsable initial**, mais un autre contributeur peut intervenir après coordination.
+- Les documents partagés dans `docs/` constituent la référence technique commune.
+- Les comptes rendus s'appuient sur les commits, les PR et les tests, pas uniquement sur les échanges informels.
+- Les décisions structurantes, les fusions et les opérations sensibles en production nécessitent un accord des responsables du projet.
+- Chaque changement de contrat entre modules doit être annoncé et documenté avant intégration.
 
 ### Bilan reproductible d'un lot
 
@@ -263,7 +269,7 @@ Décisions à valider : ...
 Prochaine tâche recommandée : ...
 ```
 
-Un bilan doit s'appuyer sur `git log`, le diff et des résultats de tests, **pas uniquement sur la mémoire de l'agent**.
+Un bilan doit s'appuyer sur `git log`, le diff et des résultats de tests, **pas uniquement sur un compte rendu non vérifiable**.
 
 ## 12. Critères d'acceptation et définition de « terminé »
 
@@ -281,7 +287,7 @@ Une interface seulement dessinée, un endpoint sans connexion aux données, ou u
 
 ## 13. Environnements et exploitation
 
-- **Local :** PostgreSQL + backend + frontend et service d'emails de test, orchestrés par Docker Compose lorsque pertinent.
+- **Local :** PostgreSQL + backend Spring Boot + frontend Next.js (serveur Node.js) et service d’emails de test, orchestrés par Docker Compose lorsque pertinent.
 - **Intégration/préproduction :** configuration proche de la production, jeu de données fictif, paiements en mode test, vérification des parcours critiques.
 - **Production :** HTTPS, sauvegardes automatisées, procédure de restauration testée, journaux sobres, mises à jour de sécurité et surveillance minimale.
 - Les scripts d'installation doivent être reproductibles par les deux étudiants et documentés. Ne pas dépendre exclusivement d'une machine personnelle ou d'une configuration non versionnée.
@@ -289,7 +295,7 @@ Une interface seulement dessinée, un endpoint sans connexion aux données, ou u
 
 ## 14. Points à figer au démarrage (7 décembre 2026)
 
-- Versions Java/Spring Boot, Node/React, PostgreSQL et outils de build.
+- Versions Java/Spring Boot, Node/Next.js/React/Tailwind, PostgreSQL et outils de build.
 - Choix et commandes exactes des formatteurs, linters et frameworks de test.
 - Stratégie de numérotation des migrations et de CI GitHub.
 - Prestataire de paiement, contrat webhook et politique de remboursement enregistré.
@@ -298,3 +304,15 @@ Une interface seulement dessinée, un endpoint sans connexion aux données, ou u
 - Modalités d'hébergement, sauvegardes, sécurité, conservation des données et vérification des exports.
 
 **Règle générale :** on cherche une solution simple, sûre, explicable et maintenable pour le RCT, pas une complexité destinée uniquement à impressionner le jury.
+
+
+## 15. Socles techniques transverses
+
+- Les montants financiers sont échangés en centimes entiers (`BIGINT` en PostgreSQL, `long` en Java et entier JSON dans les limites de précision JavaScript) ; les calculs financiers ne reposent pas sur des flottants.
+- Le module `notifications` met à disposition une outbox persistante et des interfaces d'envoi réutilisables par les fonctionnalités métier.
+- Le module `audit` centralise les traces des actions sensibles ; les données personnelles ou secrets ne doivent pas être recopiés inutilement dans les journaux.
+- L'interface `finance.PaymentGateway` constitue le contrat de paiement commun aux flux `finance` et `shop`. Les méthodes et événements sont définis avant leur usage intermodules.
+- Les migrations Flyway utilisent le format UTC `VYYYYMMDDHHMMSS__description.sql` ; l'unicité est contrôlée lors de chaque PR. Une migration déjà exécutée dans un environnement partagé n'est pas réécrite.
+- Le socle technique est initialisé dans une PR dédiée `feat/project-bootstrap` vers `dev`, et toute modification ultérieure passe par des PR thématiques.
+- Le bootstrap doit fournir une page publique Next.js indexable, une page privée protégée sans fuite de cache, une route santé Spring Boot, une base Flyway vierge initialisable et une documentation de lancement reproductible.
+- Les paramètres et versions effectives sont figés dans les fichiers de build et d'infrastructure du dépôt ; vérifier la compatibilité des dépendances lors de l'initialisation.

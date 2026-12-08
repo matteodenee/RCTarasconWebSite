@@ -1,9 +1,9 @@
 # RC Tarascon — Contrat d'API REST (proposition V0.1)
 
-> **Destinataires :** Matteo, Théo, Codex et Antigravity  
+> **Destinataires :** équipe de développement  
 > **Statut :** proposition technique à valider entre les deux développeurs ; les règles métier marquées **validées** viennent des décisions de cadrage.  
 > **Références :** [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`MODELE_DONNEES.md`](./MODELE_DONNEES.md), [`ROADMAP.md`](./ROADMAP.md).  
-> **But :** éviter la création de routes, DTO et statuts incompatibles par deux agents de développement. Ce document **n'est pas un export OpenAPI généré**, ni la garantie que ces routes sont déjà développées.
+> **But :** éviter la création de routes, DTO et statuts incompatibles entre modules. Ce document **n'est pas un export OpenAPI généré**, ni la garantie que ces routes sont déjà développées.
 
 ## 1. Principes et conventions transverses
 
@@ -17,7 +17,7 @@
 | Autorisation | Contrôle obligatoire **côté serveur**, y compris sur chaque membre/enfant/commande |
 | Pagination | `page` (0 par défaut), `size` (20 par défaut, maximum configurable, recommandé 100), `sort` allowlist ; réponse structurée |
 | Filtres | Query params explicites documentés par endpoint ; le frontend conserve les filtres à la navigation |
-| Validation | 400 pour JSON/paramètres incorrects ; 422 pour certaines violations métier si choix homogène ; jamais de traces internes |
+| Validation | 400 pour JSON/paramètres/champs incorrects ; 409 pour conflit métier ou état incompatible ; pas de 422 en V1 ; jamais de traces internes |
 | Non-divulgation | 404 possible au lieu de 403 si la ressource ne doit pas être révélée |
 | Contrats | DTO dédiés, **jamais** d'entités JPA renvoyées directement ; OpenAPI versionné à terme |
 | Idempotence | `Idempotency-Key` requise pour paiements, commandes et envois fournisseur ; déduplication persistante côté serveur |
@@ -62,7 +62,7 @@ Utiliser `application/problem+json` (RFC 9457, à implémenter de manière cohé
 
 L'URL `.example` est illustrative. `traceId` sert à retrouver un incident sans exposer de secrets ni de données personnelles. Ne jamais renvoyer de stack trace en production.
 
-**Codes attendus :** `200` lecture / mise à jour ; `201` création avec `Location` ; `202` traitement asynchrone accepté ; `204` suppression logique / action sans corps ; `400` entrée mal formée ; `401` non connecté ; `403` droits insuffisants ; `404` inexistant ou inaccessible ; `409` conflit (doublon, état incompatible, version concurrente) ; `422` règle métier invalide si retenu ; `429` limitation des tentatives. Convention définitive de `400` vs `422` à figer dans la première PR.
+**Codes attendus :** `200` lecture / mise à jour ; `201` création avec `Location` ; `202` traitement asynchrone accepté ; `204` suppression logique / action sans corps ; `400` entrée mal formée ; `401` non connecté ; `403` droits insuffisants ; `404` inexistant ou inaccessible ; `409` conflit (doublon, état incompatible, version concurrente) ; `429` limitation des tentatives. Convention figée : `400` pour saisie/payload invalide ; `409` pour conflit avec l’état courant ; pas de `422` en V1.
 
 ### 1.3 Règles des mutations
 
@@ -412,18 +412,18 @@ La fenêtre de retrait est **une estimation**, pas un engagement contractuel ; l
 | Dotations | Correction après clôture, produits sans taille, commande « passée » et permissions de distribution |
 | Délégations | Utilisateurs autorisés à approuver les envois, réception, annulation et remboursement boutique |
 | RGPD | Conservation, droit d'effacement, sécurité des exports et droits de visibilité |
-| API | Confirmer l'usage de `422`, conventions de tri, noms finaux DTO et erreur d'optimistic locking |
+| API | La V1 exclut `422` (convention détaillée dans `CONVENTIONS.md`) ; conventions de tri, noms finaux DTO et erreur d'optimistic locking |
 
 **Règle d'équipe :** ne pas inventer silencieusement les éléments de ce tableau. Si une tâche en dépend, la mettre en attente ou proposer un contrat provisoire explicitement identifié, puis faire valider par Matteo et Théo.
 
-## 17. Processus d'intégration Codex / Antigravity
+## 17. Processus d’intégration des API
 
 1. **Avant chaque lot :** lire ce fichier ainsi que `ARCHITECTURE.md` et `MODELE_DONNEES.md` ; choisir les routes réellement nécessaires à la fonctionnalité (ne pas tout implémenter d'un seul coup).
 2. **Contrat d'abord :** pour chaque route développée, définir méthode, URL, autorisation, request DTO, response DTO, erreurs et tests ; faire valider toute modification des contrats utilisés par l'autre étudiant.
 3. **OpenAPI :** générer la spécification depuis l'application Spring (ou maintenir une spécification source équivalente), l'archiver dans `docs/openapi/` et en tirer les clients TypeScript si utile. Le fichier `API.md` est le **catalogue de référence**, pas une alternative à une spécification machine lisible.
 4. **Tests :** inclure cas positif, accès interdit, objet appartenant à un autre compte, entrée invalide, conflit, répétition d'une requête critique et non-régression des règles de calcul.
 5. **PR :** indiquer les routes créées/modifiées, exemples, migrations associées, captures de parcours utilisateur quand pertinent et résultats des tests. Aucune rupture de contrat sans revue croisée.
-6. **Secrets :** variables et fichiers de production hors Git ; jamais de données réelles des membres dans les fixtures ou rapports d'agent.
+6. **Secrets :** variables et fichiers de production hors Git ; jamais de données réelles des membres dans les fixtures ou rapports de développement.
 7. **Bilan de lot :** terminé / partiel / bloqué ; liens PR/commits ; tests exécutés ; éventuelles modifications proposées de ce contrat ; points à arbitrer.
 
 ### Checklist minimale pour une route nouvelle
@@ -440,3 +440,11 @@ La fenêtre de retrait est **une estimation**, pas un engagement contractuel ; l
 ---
 
 **Note de cadrage :** les endpoints de ce catalogue sont proposés pour favoriser la coordination. La livraison réelle est priorisée dans `ROADMAP.md` : un endpoint non nécessaire à la première version ne doit pas être développé uniquement parce qu'il est listé ici.
+
+
+## 15. Alignement API du 08/12/2026
+
+- Erreur de validation syntaxique ou de champs : **HTTP 400** ; conflit de ressource, d'état ou de concurrence : **HTTP 409**. Ne pas introduire HTTP 422 en V1.
+- Tous les montants exposés par l'API sont des **entiers en centimes**, validés à l'entrée, jamais en euros décimaux.
+- **springdoc-openapi 3.x** compatible Spring Boot 4 : documenter les contrôleurs et générer un contrat OpenAPI ; ne pas exposer Swagger UI en production sans contrôle explicite.
+- `PaymentGateway` est le port partagé du module `finance`, utilisé par `shop` ; notifications et outbox sont communes, et `audit_log` relève du module `audit`. Voir `CONVENTIONS.md`.

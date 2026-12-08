@@ -3,7 +3,7 @@
 > **Version :** 0.1 — plan de travail initial, à réviser chaque semaine  
 > **Période de développement :** 7 décembre 2026 → 12 février 2027 (10 semaines calendaires)  
 > **Livrables école :** 22 février 2027 ; soutenances : 24–26 février 2027  
-> **Équipe :** Matteo (Codex) et Théo (Antigravity), chacun sur des **fonctionnalités complètes**  
+> **Équipe :** Matteo et Théo, chacun sur des **fonctionnalités complètes**  
 > **Statut :** proposition d'exécution. Les choix fonctionnels décidés avec le club sont distingués des engagements de livraison.
 
 ## 1. Objectif et références
@@ -13,9 +13,9 @@ Livrer une première version **utilisable, sécurisée et maintenable** de la pl
 Lire en complément :
 - [`ARCHITECTURE.md`](./ARCHITECTURE.md) — architecture monolithique modulaire **validée par Matteo et Théo**, frontières des modules, conventions et exploitation ;
 - [`MODELE_DONNEES.md`](./MODELE_DONNEES.md) — modèle PostgreSQL, contraintes et règles métier ;
-- les spécifications fonctionnelles détaillées conservées **hors dépôt** et transmises directement aux deux développeurs/agents.
+- les spécifications fonctionnelles détaillées conservées **hors dépôt** et transmises directement aux deux développeurs.
 
-**Important :** cette roadmap n'autorise pas les agents à inventer une règle métier absente des documents. Si les documents divergent, consigner le conflit et obtenir un arbitrage ; ne pas créer un second modèle divergent.
+**Important :** cette roadmap n’autorise pas à inventer une règle métier absente des documents. Si les documents divergent, consigner le conflit et obtenir un arbitrage ; ne pas créer un second modèle divergent.
 
 ## 2. Stratégie de livraison
 
@@ -53,15 +53,15 @@ La responsabilité initiale indique **qui pilote le lot**. Elle n'interdit pas �
 
 **Attention à l'équilibrage :** les paiements, l'authentification et l'import peuvent occuper beaucoup de temps côté Matteo ; la boutique O-Kit et les dotations peuvent être lourdes côté Théo. Réviser l'attribution après les premiers développements mesurés.
 
-### Travail avec Codex / Antigravity
+### Organisation des développements et revues
 
 1. Un lot = objectif métier, interfaces, critères d'acceptation, tests attendus et fichiers permis.
 2. Branche dédiée : `feat/<module>-<besoin>` ; pas de travail simultané non coordonné sur une migration ou une API commune.
-3. Les agents peuvent coder, tester, corriger, documenter et proposer des commits dans leur branche **sans attendre une validation à chaque modification**.
-4. Une Pull Request avec CI verte et revue croisée est requise avant intégration à `main` ; les agents ne modifient pas seuls les permissions métier ni les données de production.
+3. Les développeurs peuvent coder, tester, corriger, documenter et committer dans leur branche **sans attendre une validation à chaque modification**.
+4. Une Pull Request avec CI verte et revue croisée est requise avant intégration à `dev` ; aucune modification non revue des permissions métier ni des données de production.
 5. Chaque fin de lot : bref rapport fondé sur les commits et tests exécutés, pas uniquement sur un récit de conversation.
-6. Les instructions privées des agents et le cahier des charges détaillé peuvent rester **hors dépôt**. Les contrats d'API, migrations, tests, scripts de lancement et décisions techniques nécessaires à la reproductibilité restent **versionnés**.
-7. Les agents ne doivent jamais affirmer qu'un test a réussi sans l'avoir exécuté et sans en donner le résultat.
+6. Les instructions personnelles de développement et le cahier des charges détaillé peuvent rester **hors dépôt**. Les contrats d'API, migrations, tests, scripts de lancement et décisions techniques nécessaires à la reproductibilité restent **versionnés**.
+7. Aucun test ne doit être déclaré réussi sans avoir été réellement exécuté et sans en donner le résultat.
 
 ## 4. Calendrier prévisionnel — 10 semaines
 
@@ -69,7 +69,7 @@ La responsabilité initiale indique **qui pilote le lot**. Elle n'interdit pas �
 
 | Semaine | Dates | Objectif principal | Résultat vérifiable |
 |---|---|---|---|
-| **W1** | 7–11 déc. 2026 | Initialisation : dépôt, CI, Docker, squelette React/Spring Boot, migrations, conventions ; audit O-Kit ; maquette de navigation | Application vide démarrable + tests CI ; rapport de réutilisation O-Kit |
+| **W1** | 7–11 déc. 2026 | Initialisation : dépôt, CI, Docker, squelette Next.js App Router/Spring Boot, migrations, conventions ; audit O-Kit ; maquette de navigation | Application vide démarrable + tests CI ; rapport de réutilisation O-Kit |
 | **W2** | 14–18 déc. | Comptes/connexion/récupération ; modèle `member` ; saisons/équipes ; droits de base | Connexion fonctionnelle, permissions testées, création équipe/saison |
 | **W3** | 21–25 déc. | Parents/enfants et vérification ; affectations ; import CSV pilote ; premiers écrans admin | Cas parent + 2 enfants ; import de test avec détection des doublons |
 | **W4** | 28 déc.–1 janv. 2027 | **Semaine tampon / intégration** : fiabilisation des fondations, corrections, tests et documentation ; ne pas y placer une grosse livraison obligatoire | Environnement et migrations cohérents, arriéré révisé |
@@ -162,7 +162,7 @@ Une fonctionnalité est terminée seulement si :
 | Trop de fonctionnalités pour 10 semaines | Modules inachevés | P0 d'abord, démonstrations hebdomadaires, gel W8, P2 reportable |
 | Réutilisation O-Kit plus coûteuse que prévu | Retard boutique | Audit W1 ; conserver seulement composants et logique réellement réutilisables |
 | Intégration prestataire de paiement | Délais, coûts et sécurité | Choix rapide, environnement sandbox, calcul de solde indépendant du prestataire ; pas de CB stockée |
-| Deux agents modifient des contrats communs | Régressions, conflits | Propriété des modules, PR, migrations coordonnées, CI et tests d'intégration |
+| Deux développeurs modifient des contrats communs | Régressions, conflits | Propriété des modules, PR, migrations coordonnées, CI et tests d'intégration |
 | Données personnelles de mineurs | Incident confidentialité | Accès minimal, vérification des liens familiaux, données de démonstration fictives |
 | Emails non remis ou envoyés deux fois | Inscription/commande mal suivie | Journal d'envoi, file d'attente durable, idempotence, statut clair dans l'interface |
 | Faible disponibilité des bénévoles | Recette tardive | Référents identifiés, démos courtes régulières, validation par scénario |
@@ -177,9 +177,9 @@ Une fonctionnalité est terminée seulement si :
 4. Préférer une gestion des paiements de licence avec suivi hors ligne correct à un paiement en ligne insuffisamment sécurisé ; la mise en service des paiements réels dépend de la validation du prestataire et de la recette.
 5. Différer les résultats FFR, le planning d'entraînement et les stocks avancés si la stabilité des parcours principaux n'est pas acquise.
 
-## 8. Bilan de développement et autonomie des agents
+## 8. Suivi de développement et continuité
 
-À l'issue de chaque lot, et au minimum à chaque revue hebdomadaire, chaque agent doit produire un compte rendu **vérifiable** :
+À l'issue de chaque lot, et au minimum à chaque revue hebdomadaire, chaque responsable de lot doit produire un compte rendu **vérifiable** :
 
 ```text
 Période / branche :
@@ -195,9 +195,9 @@ Points demandant l'avis de Matteo / Théo :
 Prochaine tâche recommandée :
 ```
 
-**Autonomie maximale sur les branches de développement** : les agents peuvent créer du code et des commits, relancer les tests et corriger les régressions. **Pas** de suppression des données réelles, de modification directe en production, d'utilisation de vrais moyens de paiement pour les tests, ni de changement silencieux d'architecture ou de règles métier.
+**Autonomie sur les branches de développement** : les responsables de lot peuvent créer du code et des commits, relancer les tests et corriger les régressions. **Pas** de suppression des données réelles, de modification directe en production, d'utilisation de vrais moyens de paiement pour les tests, ni de changement silencieux d'architecture ou de règles métier.
 
-Une continuité « agent A relance agent B » n'est **pas supposée automatique** : elle nécessite une orchestration réellement disponible, des tâches explicites et la transmission du contexte. Le rapport de reprise doit se fonder sur le dépôt Git, les PR, la CI et le journal des décisions. Ne pas dépendre de la mémoire propre à chaque outil.
+La reprise du travail entre sessions ou entre développeurs repose sur les commits, les PR, la CI et les journaux de progression versionnés ; les tâches en cours et les blocages doivent être explicités.
 
 ## 9. Mise en service et préparation des données
 

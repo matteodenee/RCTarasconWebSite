@@ -2,14 +2,14 @@
 
 > **Version :** 0.1 — architecture cible de préparation du PFE  
 > **Projet :** PFE RC Tarascon, 7 décembre 2026 – 12 février 2027  
-> **Destinataires :** Matteo, Théo, Codex et Antigravity  
+> **Destinataires :** équipe de développement  
 > **Statut :** monolithe modulaire **validé** par les deux étudiants ; choix d'implémentation détaillés proposés et à vérifier au démarrage.
 
 ## 1. Objet et références
 
 Ce document décrit les composants, leurs responsabilités, leurs communications, les règles de collaboration et le déploiement envisagé. Il doit être lu avec [`MODELE_DONNEES.md`](./MODELE_DONNEES.md), qui fait autorité sur les entités, contraintes et décisions métier déjà validées. **En cas de contradiction, arrêter la tâche concernée et proposer une correction coordonnée** ; ne pas créer un second modèle concurrent.
 
-**Objectif métier :** offrir aux ~241 licenciés du RC Tarascon, à leurs proches et aux bénévoles une plateforme web intuitive : site public, comptes familiaux, inscriptions et licences, paiements, dotations, boutique et administration. Les dotations et la boutique partagent un catalogue mais **leurs parcours restent indépendants**.
+**Objectif métier :** créer le premier site officiel du club et offrir aux ~241 licenciés du RC Tarascon, à leurs proches et aux bénévoles une plateforme web intuitive : site public, comptes familiaux, inscriptions et licences, paiements, dotations, boutique et administration. Les dotations et la boutique partagent un catalogue mais **leurs parcours restent indépendants**.
 
 **Contrainte prioritaire :** les utilisateurs finaux n'ont pas de compétences informatiques spécifiques. L'interface doit minimiser la saisie, présenter les actions avec des mots simples et éviter les écrans de suivi inutiles.
 
@@ -20,10 +20,10 @@ Ce document décrit les composants, leurs responsabilités, leurs communications
 | Architecture applicative | **Validé Matteo + Théo** | Monolithe modulaire, un backend principal |
 | Organisation du travail | **Validé** | Deux étudiants par fonctionnalités de bout en bout ; interventions croisées coordonnées |
 | Backend / base | **Orientation retenue** | Spring Boot + PostgreSQL |
-| Frontend | **Orientation retenue** | React + TypeScript, responsive sur PC et téléphone |
+| Frontend | **Validé par les deux étudiants** | Next.js (App Router) + React + TypeScript + Tailwind CSS, responsive sur PC et téléphone |
 | Authentification | **Orientation retenue** | Spring Security intégré ; pas de Keycloak en V1 sauf besoin découvert |
 | Spring Modulith | **À confirmer** | Utilisation si compatible et utile pour vérifier les frontières |
-| Déploiement | **Cible proposée** | Docker Compose sur un VPS, reverse proxy HTTPS |
+| Déploiement | **Cible retenue** | Next.js sous Node.js + backend Spring Boot dans Docker Compose sur VPS, reverse proxy HTTPS |
 | Paiement en ligne | **Prestataire non choisi** | Intégration par interface abstraite ; pas de carte stockée dans l'application |
 | Boutique O-Kit | **Audit requis** | Réemploi sélectif du code terminé ; architecture microservices O-Kit non reprise par défaut |
 | Notifications | **Fonction validée** | Email + notifications internes, système fiable d'envoi asynchrone |
@@ -34,9 +34,10 @@ Ce document décrit les composants, leurs responsabilités, leurs communications
 ```mermaid
 flowchart TB
     B[Visiteur / adhérent / secrétaire / directeur]
-    B --> FE[Frontend React / TypeScript]
-    FE -->|HTTPS / JSON| RP[Reverse proxy / TLS]
-    RP --> API[Spring Boot — monolithe modulaire]
+    B --> RP[Reverse proxy / TLS]
+    RP -->|Pages publiques et espace connecté| FE[Next.js App Router / React / TypeScript]
+    RP -->|/api/v1| API[Spring Boot — monolithe modulaire]
+    FE -->|API REST interne via proxy, pas de règles métier dupliquées| API
     API --> DB[(PostgreSQL)]
     API --> FS[Stockage d'images et documents]
     API --> SMTP[Service d'envoi d'emails]
@@ -44,7 +45,7 @@ flowchart TB
     API --> JOB[Travaux planifiés internes]
 ```
 
-Il ne doit exister **qu'un seul backend applicatif à déployer** pour la V1. La base PostgreSQL, le reverse proxy et le service d'envoi d'emails sont des composants d'infrastructure, **pas** des microservices métier. L'envoi des emails et les traitements planifiés peuvent s'exécuter dans le même backend, avec une file persistée en base si nécessaire.
+Il ne doit exister **qu'un seul backend métier** pour la V1 : Spring Boot. Le serveur Node.js de Next.js sert uniquement le frontend (rendu des pages, chargement de données et routage) et ne doit pas introduire de logique métier ou de persistance concurrente. La base PostgreSQL, le reverse proxy et le service d'envoi d'emails sont des composants d'infrastructure, **pas** des microservices métier. L'envoi des emails et les traitements planifiés peuvent s'exécuter dans le même backend, avec une file persistée en base si nécessaire.
 
 ### 2.1 Pourquoi un monolithe modulaire ?
 
@@ -117,16 +118,16 @@ rct-platform/
 ├── compose.yaml
 ├── frontend/
 │   ├── src/
-│   │   ├── app/                 # router, providers, layout
+│   │   ├── app/                 # Next.js App Router : routes et layouts
+│   │   │   ├── (public)/        # pages indexables du site public
+│   │   │   ├── (member)/        # espace membre authentifié
+│   │   │   └── admin/           # administration protégée
 │   │   ├── features/            # modules fonctionnels UI
-│   │   │   ├── members/
-│   │   │   ├── registrations/
-│   │   │   ├── allocations/
-│   │   │   ├── shop/
-│   │   │   └── ...
 │   │   ├── shared/              # composants visuels transversaux
-│   │   └── api/                 # clients HTTP typés / contrats
-│   └── ...
+│   │   └── api/                 # clients HTTP typés / contrats Spring Boot
+│   ├── public/                 # médias statiques non sensibles
+│   ├── next.config.ts          # output standalone pour Docker
+│   └── package-lock.json       # dépendances npm verrouillées
 ├── backend/
 │   ├── src/main/java/<package-racine>/
 │   │   ├── identity/
@@ -157,7 +158,7 @@ rct-platform/
 
 Le dépôt peut démarrer avec uniquement `docs/`, `README.md` et la configuration Git ; les dossiers applicatifs seront créés au démarrage du développement. Ne pas ajouter des répertoires vides juste pour matérialiser le diagramme.
 
-**Documentation hors dépôt :** cahier des charges détaillé, instructions privées et prompts des agents peuvent rester dans un dossier local/séparé selon le souhait de l'équipe. En revanche, **toute règle indispensable pour reproduire le build, l'API ou les migrations** doit être versionnée. Un agent cloud n'a pas automatiquement accès aux fichiers privés présents sur l'ordinateur de Matteo.
+**Documentation hors dépôt :** les instructions personnelles de développement peuvent rester locales. En revanche, **toute règle indispensable pour reproduire le build, l’API ou les migrations** doit être versionnée.
 
 ## 5. Conventions backend Spring Boot
 
@@ -191,9 +192,9 @@ Il s'agit d'une **convention proposée**, pas d'une obligation de multiplier les
 - Éviter `hibernate.ddl-auto=update` comme mécanisme de production : le schéma évolue par migrations explicites.
 - UUID pour identifiants ; montants en centimes entiers ; timestamps UTC côté stockage (`TIMESTAMPTZ`), dates métiers en `DATE`.
 - Utiliser des transactions de service pour les opérations critiques, avec contraintes SQL en complément des validations Java.
-- Aucune migration générée par un agent sur des données de production sans revue humaine et sauvegarde.
+- Aucune migration sur des données de production sans revue humaine et sauvegarde.
 
-## 6. Frontend React / TypeScript
+## 6. Frontend Next.js / React / TypeScript
 
 ### 6.1 Navigation attendue
 
@@ -204,7 +205,18 @@ Il s'agit d'une **convention proposée**, pas d'une obligation de multiplier les
 
 La boutique ne figure **pas** dans la fiche administrative du joueur : les achats sont liés au compte acheteur. Le site doit être utilisable sur téléphone et ordinateur sans application React Native dédiée.
 
-### 6.2 Règles d'ergonomie
+### 6.2 Rendu, SEO, contenus et sécurité
+
+- Utiliser **Next.js App Router** avec une organisation par routes publiques, espace connecté et administration. Préférer les composants serveur pour les pages publiques ; n’utiliser `use client` que lorsque l’interactivité l’exige.
+- Prévoir le **référencement du site officiel** : métadonnées propres à chaque page, titres, descriptions, URL lisibles, `sitemap.xml`, `robots.txt` et images de partage adaptées. Ne jamais indexer les pages membre et administration.
+- Pour les actualités et partenaires modifiables depuis l’administration, appliquer une stratégie de rendu et de révalidation documentée : les publications doivent devenir visibles sans nouvelle compilation du frontend. Ne pas traiter des informations de session comme du contenu public mis en cache.
+- Les pages et données privées ne doivent pas être mises en cache ou générées comme pages publiques. Les contrôles d’accès doivent s’effectuer dans Spring Boot ; le frontend ne constitue pas un contrôle de sécurité.
+- Ne pas créer de Server Actions ou de Route Handlers contenant des règles métier, ni une seconde base de données. Le backend Spring Boot est la source de vérité. Les Route Handlers, si nécessaires, restent de simples adaptateurs explicitement documentés.
+- En développement comme en production, privilégier **la même origine publique** : `/` pour Next.js et `/api/v1` routé vers Spring Boot. Configurer cookies de session, attributs de sécurité et CSRF pour ce schéma ; éviter l’exposition des secrets au navigateur (variables `NEXT_PUBLIC_*`).
+- Utiliser une version stable de Next.js compatible avec Node 24, **verrouillée au bootstrap** dans `package-lock.json`. Le rendu serveur nécessite un processus Node distinct ; utiliser `output: standalone` pour Docker.
+- Conserver les données de `demo/` dans les environnements de test, jamais comme contenu public certifié ni comme données de production.
+
+### 6.3 Règles d'ergonomie
 
 - Libellés métier explicites ; ne pas afficher de termes techniques (`UUID`, `webhook`, `migration`) à un bénévole.
 - Indicateurs du tableau de bord cliquables et ouvrant la vue déjà filtrée.
@@ -297,7 +309,7 @@ O-Kit utilise React / React Native, Spring Boot, PostgreSQL et une architecture 
 
 Les objectifs chiffrés de performances (latence, utilisateurs simultanés) devront être **mesurés et fixés** une fois un parcours V1 opérationnel. Ne pas inventer un SLA sans mesure.
 
-## 11. Git, travail à deux et agents IA
+## 11. Git et collaboration
 
 ### 11.1 Répartition initiale (proposition révisable)
 
@@ -311,16 +323,16 @@ Chaque étudiant peut intervenir sur l'ensemble du code **après coordination**.
 
 ### 11.2 Flux de travail
 
-- `main` protégé ; branche courte `feat/<module>-<fonction>`, `fix/<module>-<sujet>` ; Pull Request relue par l'autre étudiant.
-- Pour une fonction traversant deux modules, convenir du contrat (`docs/API.md`, interfaces Java, DTO) **avant** de lancer les agents simultanément.
+- `main` et `dev` protégées ; branches courtes créées depuis `origin/dev` (`feat/`, `fix/`, `docs/`, `refactor/`) ; PR vers `dev` avec revue croisée, CI et Squash & Merge. Promotion vers `main` seulement après validation.
+- Pour une fonction traversant deux modules, convenir du contrat (`docs/API.md`, interfaces Java, DTO) **avant** de commencer les développements parallèles.
 - Les changements de structure SQL partagée ne sont pas développés concurremment sans coordination ; migrations numérotées et ordonnées avec soin.
-- Un agent peut développer, tester, corriger et committer **sur sa branche dédiée** sans nouvelle autorisation à chaque fichier, dans la limite des permissions accordées par l'étudiant.
-- Ne pas autoriser aux agents les actions destructives sur la production, la rotation de secrets, la suppression d'historiques financiers ou le changement de règles métier sans validation humaine.
+- Chaque développeur peut développer, tester, corriger et committer **sur sa branche dédiée**, sans pousser directement sur `dev` ou `main`.
+- Ne pas réaliser d’actions destructives sur la production, la rotation de secrets, la suppression d'historiques financiers ou le changement de règles métier sans validation humaine.
 - Lorsqu'une spécification est incomplète, conserver le point dans la PR / rapport ; ne pas inventer une règle irréversible.
 
 ### 11.3 Comptes rendus reproductibles
 
-Après chaque lot, l'agent produit un récapitulatif **à partir de Git et des tests**, plutôt que de sa mémoire seule :
+Après chaque lot, le responsable produit un récapitulatif **à partir de Git et des tests**, plutôt que de souvenirs informels :
 
 ```text
 Module / objectif :
@@ -334,11 +346,11 @@ Décisions humaines nécessaires :
 Prochaine tâche recommandée :
 ```
 
-Un identifiant de commit ou de tag de référence est conservé pour comparer deux bilans. **Codex et Antigravity ne sont pas supposés se relancer automatiquement l'un l'autre** ; un tel enchaînement demandera une orchestration explicite et une configuration adaptée. Aucune exécution continue n'est garantie par le simple fichier `AGENTS.md`.
+Un identifiant de commit ou de tag de référence est conservé pour comparer deux bilans. Les reprises de développement s'appuient sur les commits, les PR et les comptes rendus versionnés ; aucun mécanisme de reprise automatique n'est présumé.
 
-### 11.4 Instructions privées des agents
+### 11.4 Documentation et informations confidentielles
 
-Le cahier des charges et les instructions personnalisées peuvent être conservés **hors Git**, et partagés directement entre Matteo et Théo. Ils ne doivent contenir aucun mot de passe en clair. Les fichiers de règles locales doivent être chargés explicitement dans le contexte des agents ; pour un agent cloud, les fichiers hors dépôt ne seront pas accessibles sans transmission/configuration.
+Les documents techniques nécessaires au développement sont versionnés. Les fichiers de configuration individuelle, identifiants, secrets et données personnelles restent hors du dépôt. Les informations nécessaires au travail commun doivent être accessibles aux deux contributeurs.
 
 ## 12. Déploiement et exploitation
 
@@ -346,7 +358,7 @@ Le cahier des charges et les instructions personnalisées peuvent être conserv�
 
 - **Local :** Compose avec PostgreSQL, backend, frontend et service d'emails de test (aucun email réel par défaut).
 - **Test / préproduction :** environnement proche de la production, jeu de données fictif, tests d'intégration et simulation des paiements.
-- **Production :** proxy HTTPS, frontend statique ou servi derrière proxy, backend Spring Boot, PostgreSQL, stockage persistant et sauvegardes.
+- **Production :** proxy HTTPS, serveur Next.js Node.js (`standalone`) derrière proxy, backend Spring Boot sur `/api/v1`, PostgreSQL, stockage persistant et sauvegardes. Vérifier la révalidation des actualités, les en-têtes de cache, les cookies, le CSRF et la disponibilité des assets Next.js (`/_next/`).
 
 ### 12.2 Exploitation minimale
 
@@ -373,7 +385,7 @@ flowchart LR
 
 1. Version exacte de Java / Spring Boot, version Node et gestionnaire de paquets ; fixer au démarrage et verrouiller les dépendances.
 2. Choix final de Spring Modulith après prototype de vérification des frontières.
-3. Convention définitive de DTO/API et gestion des contrats consommés par React ; compléter `docs/API.md`.
+3. Convention définitive de DTO/API et génération de clients typés consommés par Next.js ; vérifier `docs/API.md`.
 4. Audit de la version finale O-Kit, périmètre et conditions du réemploi.
 5. Prestataire de paiement, webhooks, justificatifs et politique de remboursement boutique.
 6. Sources réelles FFR et champs de licence nécessaires ; pas de synchronisation automatique prévue.
@@ -387,7 +399,7 @@ flowchart LR
 ## 14. Ordre de lancement conseillé
 
 1. **Synchroniser la documentation** : Matteo et Théo lisent et valident `MODELE_DONNEES.md` et ce document ; résoudre les contradictions.
-2. **Initialiser le squelette** : React/TypeScript, Spring Boot, PostgreSQL, Compose, migrations Flyway, convention API, CI minimale.
+2. **Initialiser le squelette** : Next.js App Router/React/TypeScript/Tailwind, Spring Boot, PostgreSQL, Compose, migrations Flyway, convention API, CI minimale.
 3. **Livrer une première verticale complète** : connexion + compte + membre + gestion de droits + tests et base persistante.
 4. **Stabiliser les fondations partagées** : saisons/équipes, rattachement parent-enfant et catalogue minimal, avant de paralléliser les dépendances.
 5. **Développer les lots métier** : inscriptions et finances d'un côté, dotations et boutique de l'autre selon les contrats stabilisés.
@@ -397,3 +409,4 @@ flowchart LR
 ---
 
 **Critères de validation de cette V0.1 :** les deux étudiants approuvent les frontières des modules, la structure du dépôt et les règles de coordination ; les décisions ouvertes restent visibles et ne sont pas interprétées comme déjà tranchées.
+
