@@ -1,0 +1,356 @@
+{
+  "_meta": {
+    "data_kind": "synthetic_demo_only",
+    "is_synthetic": true,
+    "not_for_production": true,
+    "checked_at": "2026-12-08",
+    "notes": [
+      "Équipes, années de naissance, dates, fournisseurs, prix, articles et annonces sont fictifs ou exemplaires.",
+      "Ne pas considérer les tranches d’années de naissance ci-dessous comme règles officielles FFR.",
+      "Aucun envoi de mail réel, aucune commande fournisseur et aucun paiement réel à partir de ces données.",
+      "Les sponsors ne sont pas inventés: emplacement vide en attente des vrais partenaires."
+    ]
+  },
+  "seasons": [
+    {
+      "code": "2026-2027",
+      "status": "ACTIVE",
+      "start_date": "2026-09-01",
+      "end_date": "2027-06-30",
+      "is_synthetic": true
+    },
+    {
+      "code": "2027-2028",
+      "status": "PREPARATION",
+      "start_date": "2027-09-01",
+      "end_date": "2028-06-30",
+      "is_synthetic": true
+    }
+  ],
+  "teams": [
+    {
+      "code": "BABY",
+      "name": "Baby Rugby",
+      "birth_year_min": 2021,
+      "birth_year_max": 2023,
+      "season": "2026-2027",
+      "status": "demo_not_verified_team",
+      "is_synthetic": true
+    },
+    {
+      "code": "U6",
+      "name": "U6",
+      "birth_year_min": 2020,
+      "birth_year_max": 2021,
+      "season": "2026-2027",
+      "status": "demo_not_verified_team",
+      "is_synthetic": true
+    },
+    {
+      "code": "U8",
+      "name": "U8",
+      "birth_year_min": 2018,
+      "birth_year_max": 2019,
+      "season": "2026-2027",
+      "status": "demo_not_verified_team",
+      "is_synthetic": true
+    },
+    {
+      "code": "U10",
+      "name": "U10",
+      "birth_year_min": 2016,
+      "birth_year_max": 2017,
+      "season": "2026-2027",
+      "status": "demo_not_verified_team",
+      "is_synthetic": true
+    },
+    {
+      "code": "U12",
+      "name": "U12",
+      "birth_year_min": 2014,
+      "birth_year_max": 2015,
+      "season": "2026-2027",
+      "status": "demo_not_verified_team",
+      "is_synthetic": true
+    },
+    {
+      "code": "U14",
+      "name": "U14",
+      "birth_year_min": 2012,
+      "birth_year_max": 2013,
+      "season": "2026-2027",
+      "status": "demo_not_verified_team",
+      "is_synthetic": true
+    },
+    {
+      "code": "U16",
+      "name": "U16",
+      "birth_year_min": 2010,
+      "birth_year_max": 2011,
+      "season": "2026-2027",
+      "status": "demo_not_verified_team",
+      "is_synthetic": true
+    },
+    {
+      "code": "U19",
+      "name": "U19",
+      "birth_year_min": 2007,
+      "birth_year_max": 2009,
+      "season": "2026-2027",
+      "status": "demo_not_verified_team",
+      "is_synthetic": true
+    },
+    {
+      "code": "SEN",
+      "name": "Seniors",
+      "birth_year_min": 1966,
+      "birth_year_max": 2008,
+      "season": "2026-2027",
+      "status": "demo_not_verified_team",
+      "is_synthetic": true
+    }
+  ],
+  "club_functions": [
+    {
+      "code": "JOUEUR",
+      "label": "Joueur"
+    },
+    {
+      "code": "ENTRAINEUR",
+      "label": "Entraîneur"
+    },
+    {
+      "code": "EDUCATEUR",
+      "label": "Éducateur"
+    },
+    {
+      "code": "BENEVOLE",
+      "label": "Bénévole"
+    },
+    {
+      "code": "RESPONSABLE_MATERIEL",
+      "label": "Responsable matériel"
+    }
+  ],
+  "suppliers": [
+    {
+      "id": "SUP-DEMO-A",
+      "name": "Fournisseur textile A (démo)",
+      "email": "commandes@fournisseur-a.example",
+      "order_trigger": {
+        "threshold_cents": 50000,
+        "every_days": 15,
+        "logic": "OR"
+      },
+      "send_mode": "MANUAL",
+      "estimated_min_days": 14,
+      "estimated_max_days": 21,
+      "is_synthetic": true
+    },
+    {
+      "id": "SUP-DEMO-B",
+      "name": "Fournisseur accessoires B (démo)",
+      "email": "commandes@fournisseur-b.example",
+      "order_trigger": {
+        "threshold_cents": 30000,
+        "every_days": 30,
+        "logic": "OR"
+      },
+      "send_mode": "MANUAL",
+      "estimated_min_days": 10,
+      "estimated_max_days": 14,
+      "is_synthetic": true
+    }
+  ],
+  "products": [
+    {
+      "sku": "RCT-DEMO-POLO",
+      "name": "Polo RC Tarascon (démo)",
+      "supplier_id": "SUP-DEMO-A",
+      "price_cents": 3200,
+      "variants": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "usage": [
+        "shop",
+        "allocations"
+      ],
+      "availability": "AVAILABLE",
+      "is_synthetic": true,
+      "image": null
+    },
+    {
+      "sku": "RCT-DEMO-VESTE",
+      "name": "Veste de survêtement (démo)",
+      "supplier_id": "SUP-DEMO-A",
+      "price_cents": 5500,
+      "variants": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "usage": [
+        "shop",
+        "allocations"
+      ],
+      "availability": "AVAILABLE",
+      "is_synthetic": true,
+      "image": null
+    },
+    {
+      "sku": "RCT-DEMO-SHORT",
+      "name": "Short de rugby (démo)",
+      "supplier_id": "SUP-DEMO-A",
+      "price_cents": 2400,
+      "variants": [
+        "6 ans",
+        "8 ans",
+        "10 ans",
+        "12 ans",
+        "14 ans",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "usage": [
+        "shop",
+        "allocations"
+      ],
+      "availability": "AVAILABLE",
+      "is_synthetic": true,
+      "image": null
+    },
+    {
+      "sku": "RCT-DEMO-CHAUSS",
+      "name": "Chaussettes de rugby (démo)",
+      "supplier_id": "SUP-DEMO-B",
+      "price_cents": 1200,
+      "variants": [
+        "28-31",
+        "32-35",
+        "36-39",
+        "40-43",
+        "44-47"
+      ],
+      "usage": [
+        "shop",
+        "allocations"
+      ],
+      "availability": "AVAILABLE",
+      "is_synthetic": true,
+      "image": null
+    },
+    {
+      "sku": "RCT-DEMO-BONNET",
+      "name": "Bonnet du club (démo)",
+      "supplier_id": "SUP-DEMO-B",
+      "price_cents": 1500,
+      "variants": [
+        "Unique"
+      ],
+      "usage": [
+        "shop"
+      ],
+      "availability": "AVAILABLE",
+      "is_synthetic": true,
+      "image": null
+    },
+    {
+      "sku": "RCT-DEMO-TEE",
+      "name": "T-shirt supporter (démo)",
+      "supplier_id": "SUP-DEMO-A",
+      "price_cents": 2000,
+      "variants": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "usage": [
+        "shop"
+      ],
+      "availability": "AVAILABLE",
+      "is_synthetic": true,
+      "image": null
+    }
+  ],
+  "allocations": [
+    {
+      "id": "AL-DEMO-U12",
+      "name": "Dotation U12 – Démonstration",
+      "season": "2026-2027",
+      "target_teams": [
+        "U12"
+      ],
+      "status": "COLLECTING",
+      "deadline": "2027-01-15",
+      "items": [
+        {
+          "sku": "RCT-DEMO-POLO",
+          "quantity": 1
+        },
+        {
+          "sku": "RCT-DEMO-SHORT",
+          "quantity": 1
+        }
+      ],
+      "is_synthetic": true
+    },
+    {
+      "id": "AL-DEMO-STAFF",
+      "name": "Dotation éducateurs – Démonstration",
+      "season": "2026-2027",
+      "target_functions": [
+        "ENTRAINEUR",
+        "EDUCATEUR"
+      ],
+      "status": "DRAFT",
+      "items": [
+        {
+          "sku": "RCT-DEMO-VESTE",
+          "quantity": 1
+        }
+      ],
+      "is_synthetic": true
+    }
+  ],
+  "news": [
+    {
+      "id": "DEMO-NEWS-1",
+      "title": "Bienvenue sur le futur espace du RC Tarascon (Démonstration)",
+      "summary": "Découvrez le projet de plateforme : inscriptions, dotations et boutique au même endroit.",
+      "date": "2026-12-08",
+      "type": "demo_announcement",
+      "is_synthetic": true
+    },
+    {
+      "id": "DEMO-NEWS-2",
+      "title": "Pensez à vérifier vos tailles pour la prochaine dotation (Démonstration)",
+      "summary": "Exemple de message : les familles pourront vérifier les tailles directement depuis leur espace.",
+      "date": "2026-12-02",
+      "type": "demo_announcement",
+      "is_synthetic": true
+    }
+  ],
+  "sponsors": [],
+  "dashboard_example": {
+    "season": "2026-2027",
+    "members": 241,
+    "members_value_is_historical_reference_not_current": true,
+    "registrations_to_verify": 8,
+    "ffr_licenses_pending": 22,
+    "payments_incomplete": 17,
+    "allocations_missing_sizes": 12,
+    "renewals_unanswered": 19,
+    "is_synthetic": true
+  }
+}
