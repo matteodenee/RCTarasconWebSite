@@ -1,1 +1,49 @@
-AGENTS.md
+# Local agent instructions and private specifications
+/AGENTS.md
+/.agents/
+/.codex/
+/.superpowers/
+/docs/superpowers/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Frontend outputs
+node_modules/
+.next/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Java outputs and IDE metadata
+target/
+.gradle/
+.classpath
+.project
+.settings/
+.idea/
+.vscode/
+
+# Logs, OS files and temporary files
+*.log
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+
+# Local data, exports and persistent volumes
+.data/
+postgres-data/
+storage/
+uploads/
+backups/
+*.dump
+*.sql.gz
+exports/
