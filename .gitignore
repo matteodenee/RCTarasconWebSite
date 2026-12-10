@@ -3,6 +3,7 @@
 /.agents/
 /.codex/
 /.superpowers/
+/docs/superpowers/
 
 # Environment files and secrets
 .env
