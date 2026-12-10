@@ -136,7 +136,7 @@ L'identifiant de membre transmis dans une URL **ne suffit jamais** à autoriser 
 | `PATCH` | `/seasons/{seasonId}` | `ROLE_DIRECTOR` | Met à jour `name`, `startDate`, `endDate` et/ou `status` entre `PREPARATION` et `INTERSEASON` (`409` si archivée, doublon de nom ou passage direct `ACTIVE`/`ARCHIVED`) |
 | `POST` | `/seasons/{seasonId}/activate` | `ROLE_DIRECTOR` | Activation atomique : corps optionnel `{ confirmReplaceActive?: boolean }` ; si une saison active existe déjà, `409` sans `confirmReplaceActive: true`, sinon archivage + activation journalisés via `AuditTrail` |
 | `POST` | `/seasons/{seasonId}/archive` | `ROLE_DIRECTOR` | Archivage sans destruction des historiques, journalisé via `AuditTrail` (`409` si déjà archivée) |
-| `GET` | `/teams` | Public (actives) / `ROLE_SECRETARY` / `ROLE_DIRECTOR` (`includeInactive=true`) | Liste des équipes permanentes (ou associées si `seasonId`, filtrable par `birthYear`, `404` si `seasonId` inconnu) |
+| `GET` | `/teams` | Public (actives) / `ROLE_SECRETARY` / `ROLE_DIRECTOR` (`includeInactive=true`) | Liste des équipes permanentes triée par nom (`TeamResponse`) |
 | `POST` | `/teams` | `ROLE_DIRECTOR` | Crée une équipe permanente (`active = true`, `409` si nom en doublon insensible à la casse) |
 | `PATCH` | `/teams/{teamId}` | `ROLE_DIRECTOR` | Modifie `name`, `description`, `active` (`404` introuvable, `409` doublon de nom) |
 | `GET` | `/seasons/{seasonId}/teams` | Public (actives) / `ROLE_SECRETARY` / `ROLE_DIRECTOR` (`includeInactive=true`) | Liste des associations `season_team` de la saison (filtre optionnel `birthYear`, `404` si saison inconnue) |

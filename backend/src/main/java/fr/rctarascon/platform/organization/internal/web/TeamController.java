@@ -1,13 +1,10 @@
 package fr.rctarascon.platform.organization.internal.web;
 
 import fr.rctarascon.platform.organization.internal.application.OrganizationMapper.TeamView;
-import fr.rctarascon.platform.organization.internal.application.SeasonTeamService;
 import fr.rctarascon.platform.organization.internal.application.TeamService;
 import fr.rctarascon.platform.organization.internal.web.TeamDtos.CreateTeamRequest;
-import fr.rctarascon.platform.organization.internal.web.TeamDtos.SeasonTeamResponse;
 import fr.rctarascon.platform.organization.internal.web.TeamDtos.TeamResponse;
 import fr.rctarascon.platform.organization.internal.web.TeamDtos.UpdateTeamRequest;
-import fr.rctarascon.platform.shared.web.InvalidRequestException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -33,36 +30,21 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class TeamController {
 
     private final TeamService teamService;
-    private final SeasonTeamService seasonTeamService;
 
-    public TeamController(TeamService teamService, SeasonTeamService seasonTeamService) {
+    public TeamController(TeamService teamService) {
         this.teamService = teamService;
-        this.seasonTeamService = seasonTeamService;
     }
 
     @GetMapping
-    @Operation(summary = "List permanent teams or season-scoped teams")
-    public List<?> listTeams(
-            @RequestParam(required = false) UUID seasonId,
-            @RequestParam(required = false) Integer birthYear,
+    @Operation(summary = "List permanent teams")
+    public List<TeamResponse> listTeams(
             @RequestParam(defaultValue = "false") boolean includeInactive,
             Authentication authentication) {
         boolean staff = OrganizationWebSecurity.isSecretaryOrDirector(authentication);
         boolean effectiveIncludeInactive = includeInactive && staff;
-
-        if (seasonId == null) {
-            if (birthYear != null) {
-                throw new InvalidRequestException("birthYear filter requires seasonId.");
-            }
-            return teamService.listTeams(effectiveIncludeInactive)
-                    .stream()
-                    .map(view -> TeamResponse.from(view, staff))
-                    .toList();
-        }
-
-        return seasonTeamService.listSeasonTeams(seasonId, birthYear, effectiveIncludeInactive)
+        return teamService.listTeams(effectiveIncludeInactive)
                 .stream()
-                .map(view -> SeasonTeamResponse.from(view, staff))
+                .map(view -> TeamResponse.from(view, staff))
                 .toList();
     }
 

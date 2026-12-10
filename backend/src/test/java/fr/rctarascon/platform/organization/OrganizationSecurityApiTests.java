@@ -18,7 +18,6 @@ import fr.rctarascon.platform.organization.internal.application.SeasonTeamServic
 import fr.rctarascon.platform.organization.internal.application.TeamService;
 import java.time.LocalDate;
 import java.util.UUID;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,10 +45,6 @@ class OrganizationSecurityApiTests {
 
     @DynamicPropertySource
     static void registerDatasourceProperties(DynamicPropertyRegistry registry) {
-        Flyway.configure()
-                .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
-                .load()
-                .migrate();
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
@@ -103,24 +98,29 @@ class OrganizationSecurityApiTests {
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.createdAt").doesNotExist());
 
-        // Anonymous cannot see inactive teams even with includeInactive=true
+        // Anonymous cannot see inactive teams even with includeInactive=true; schema is always TeamResponse
         mockMvc.perform(get("/api/v1/teams").param("includeInactive", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].name").value("U14"));
+                .andExpect(jsonPath("$[0].id").value(activeTeam.id().toString()))
+                .andExpect(jsonPath("$[0].name").value("U14"))
+                .andExpect(jsonPath("$[0].seasonTeamId").doesNotExist());
 
         // Secretary sees inactive teams when includeInactive=true
         mockMvc.perform(get("/api/v1/teams")
                         .param("includeInactive", "true")
                         .with(user("sec").roles("SECRETARY")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)));
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].seasonTeamId").doesNotExist());
 
-        // Public season-scoped teams endpoint with birthYear filter
+        // Public season-scoped teams endpoint with birthYear filter returns SeasonTeamResponse
         mockMvc.perform(get("/api/v1/seasons/{seasonId}/teams", season.id())
                         .param("birthYear", "2012"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].seasonTeamId").exists())
+                .andExpect(jsonPath("$[0].teamId").value(activeTeam.id().toString()))
                 .andExpect(jsonPath("$[0].name").value("U14"));
     }
 

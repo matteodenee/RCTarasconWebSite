@@ -15,6 +15,12 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 public class DefaultSecurityConfiguration {
 
     @Bean
+    @ConditionalOnMissingBean(CurrentAccountProvider.class)
+    CurrentAccountProvider currentAccountProvider() {
+        return new SecurityContextCurrentAccountProvider();
+    }
+
+    @Bean
     @ConditionalOnMissingBean(SecurityFilterChain.class)
     SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http) throws Exception {
         return http

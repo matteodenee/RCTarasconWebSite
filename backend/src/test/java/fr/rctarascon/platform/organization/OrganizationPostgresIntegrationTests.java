@@ -7,6 +7,10 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import fr.rctarascon.platform.audit.api.AuditTrail;
 import fr.rctarascon.platform.organization.api.OrganizationQueryApi;
@@ -17,26 +21,34 @@ import fr.rctarascon.platform.organization.internal.application.ClubFunctionServ
 import fr.rctarascon.platform.organization.internal.application.SeasonService;
 import fr.rctarascon.platform.organization.internal.application.SeasonTeamService;
 import fr.rctarascon.platform.organization.internal.application.TeamService;
+import fr.rctarascon.platform.shared.security.AuthenticatedAccount;
 import fr.rctarascon.platform.shared.web.BusinessConflictException;
 import java.sql.DriverManager;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 @Testcontainers
 class OrganizationPostgresIntegrationTests {
 
@@ -48,14 +60,13 @@ class OrganizationPostgresIntegrationTests {
 
     @DynamicPropertySource
     static void registerDatasourceProperties(DynamicPropertyRegistry registry) {
-        Flyway.configure()
-                .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
-                .load()
-                .migrate();
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
     }
+
+    @Autowired
+    private MockMvc mockMvc;
 
     @Autowired
     private SeasonService seasonService;
@@ -85,6 +96,65 @@ class OrganizationPostgresIntegrationTests {
         jdbcTemplate.execute("DELETE FROM team");
         jdbcTemplate.execute("DELETE FROM club_function");
         reset(auditTrail);
+    }
+
+    @Test
+    void flywayAutoConfigurationAppliesMigrationsAtStartup() {
+        List<String> versions = jdbcTemplate.queryForList(
+                "SELECT version FROM flyway_schema_history WHERE success = true ORDER BY installed_rank",
+                String.class);
+
+        assertThat(versions).contains("20261208143000", "20261210094500");
+    }
+
+    @Test
+    void auditEventsCaptureTypedActorAccountIdFromEmailAuthenticatedPrincipal() throws Exception {
+        var season = seasonService.createSeason(
+                "2026-2027", LocalDate.of(2026, 9, 1), LocalDate.of(2027, 6, 30), null, null);
+        UUID expectedAccountId = UUID.randomUUID();
+        TestDirectorPrincipal principal = new TestDirectorPrincipal(expectedAccountId, "director@rctarascon.fr");
+        var auth = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+
+        mockMvc.perform(post("/api/v1/seasons/{id}/activate", season.id())
+                        .with(csrf())
+                        .with(authentication(auth)))
+                .andExpect(status().isOk());
+
+        verify(auditTrail).record(argThat(event ->
+                "SEASON_ACTIVATED".equals(event.action())
+                        && season.id().equals(event.resourceId())
+                        && expectedAccountId.equals(event.actorAccountId())));
+
+        reset(auditTrail);
+
+        mockMvc.perform(post("/api/v1/seasons/{id}/archive", season.id())
+                        .with(csrf())
+                        .with(authentication(auth)))
+                .andExpect(status().isOk());
+
+        verify(auditTrail).record(argThat(event ->
+                "SEASON_ARCHIVED".equals(event.action())
+                        && season.id().equals(event.resourceId())
+                        && expectedAccountId.equals(event.actorAccountId())));
+    }
+
+    private record TestDirectorPrincipal(UUID accountId, String email)
+            implements UserDetails, AuthenticatedAccount {
+
+        @Override
+        public Collection<? extends GrantedAuthority> getAuthorities() {
+            return List.of(new SimpleGrantedAuthority("ROLE_DIRECTOR"));
+        }
+
+        @Override
+        public String getPassword() {
+            return "n/a";
+        }
+
+        @Override
+        public String getUsername() {
+            return email;
+        }
     }
 
     @Test
