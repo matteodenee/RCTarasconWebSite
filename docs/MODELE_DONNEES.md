@@ -126,6 +126,7 @@ erDiagram
 | `phone` | `VARCHAR(30)` | Facultatif |
 | `address_line`, `postal_code`, `city` | `TEXT`, `VARCHAR(20)`, `VARCHAR(100)` | Facultatifs selon étape de collecte |
 | `status` | `VARCHAR(20)` | `ACTIVE`, `INACTIVE`, `ARCHIVED` ; état de profil, **pas** de licence |
+| `validation_status` | `VARCHAR(20)` | `PENDING`, `VERIFIED`, `REJECTED` ; indépendant de la vérification de l'email du compte |
 | `origin` | `VARCHAR(20)` | `SELF_SIGNUP`, `STAFF`, `IMPORT` |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | Obligatoires |
 
@@ -167,7 +168,7 @@ Contraintes : pas d'auto-rattachement ; pas de doublon **actif** sur `(responsib
 
 ### Invitations, récupération de compte et import
 
-- `auth_token(id, account_id NULL, purpose, token_hash, expires_at, consumed_at, created_at)` : lien temporaire à usage unique pour vérification d'email ou réinitialisation. Ne stocker **jamais le token brut**.
+- `auth_token(id, account_id NULL, purpose, token_hash, expires_at, consumed_at, created_at)` : lien temporaire à usage unique pour vérification d'email, activation d'un compte précréé ou réinitialisation. Ne stocker **jamais le token brut**.
 - `member_invitation(id, member_id, target_email, relationship_intent, token_hash, expires_at, consumed_at, created_by, created_at)` : support technique de l'invitation ; **pas d'écran de suivi dédié**. Une invitation parent-enfant doit inclure une procédure sûre de vérification du lien familial.
 - `import_batch(id, original_filename, created_by, status, created_at, applied_at, summary_json)` ; `import_row(id, batch_id, line_number, status, payload_json, matched_member_id, error_json)` : import CSV/XLSX avec aperçu, correction, détection de doublons et application explicite. Purger les fichiers temporaires et lignes brutes selon une durée courte définie.
 - Fiche membre : simple indicateur **compte activé / non activé** et action **renvoyer invitation** ; pas de module de pilotage d'invitations séparé.

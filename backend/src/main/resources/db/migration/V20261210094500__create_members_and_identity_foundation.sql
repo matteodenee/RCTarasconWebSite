@@ -4,7 +4,7 @@ CREATE TABLE member (
     last_name VARCHAR(100) NOT NULL,
     normalized_first_name VARCHAR(100) NOT NULL,
     normalized_last_name VARCHAR(100) NOT NULL,
-    birth_date DATE NOT NULL,
+    birth_date DATE,
     email VARCHAR(255),
     status VARCHAR(20) NOT NULL,
     validation_status VARCHAR(20) NOT NULL,

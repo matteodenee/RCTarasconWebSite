@@ -27,7 +27,7 @@ class MemberEntity {
     @Column(name = "normalized_last_name", nullable = false, length = 100)
     private String normalizedLastName;
 
-    @Column(name = "birth_date", nullable = false)
+    @Column(name = "birth_date")
     private LocalDate birthDate;
 
     @Column(length = 255)

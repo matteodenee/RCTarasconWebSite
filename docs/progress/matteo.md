@@ -4,20 +4,20 @@
 
 ## État actuel
 
-- Branche active : `feat/project-bootstrap`, issue de `origin/dev` (`be69298`).
-- Dernier commit de référence : `556d7df` avant le correctif de revue de cette branche.
-- PR ouverte : [#3 — bootstrap modular RC Tarascon platform](https://github.com/matteodenee/RCTarasconWebSite/pull/3), vers `dev`.
-- Lot : bootstrap technique complet ; authentification non commencée conformément au périmètre.
-- Correctifs de revue : réponses d'erreur en `application/problem+json`, proxy Actuator limité à `/actuator/health`, documentation locale retirée du suivi et garde-fous CI renforcés.
-- Tests exécutés : backend 10 tests verts sous Java 21 avec PostgreSQL 17 Testcontainers ; frontend 3 tests verts, lint sans erreur et build Next.js vert ; configuration Compose et syntaxe Nginx valides.
-- Blocages : le port hôte 8080 était déjà utilisé lors de la vérification ; la stack a été validée sur des ports isolés sans interrompre le service existant.
+- Branche active : `feat/authentication-foundation`, issue de `origin/dev` (`c2fa0d9`, intégration squash de la PR #3).
+- Derniers commits : `3805e2e` (modèle transactionnel inscription/membre), `85fb2cb` (API sécurisée et invitation), `8ab7d2a` (parcours frontend).
+- PR : à ouvrir vers `dev` après la revue finale de la branche ; la PR #3 de bootstrap est intégrée.
+- Lot : première verticale d'authentification — inscription publique, vérification email et activation d'un compte précréé.
+- Réalisé : modèle `member` unique dans le module `members`, compte obligatoire lié par FK unique, création atomique sans auto-rattachement, détection prudente de correspondances, jetons hachés à usage unique, CSRF, SMTP local Mailpit et interfaces responsive non indexables.
+- Tests exécutés : backend Java 21/PostgreSQL 17 par groupes — inscription transactionnelle, API/CSRF/invitation, migrations, erreurs, contexte, sécurité et modularité verts ; frontend Node 24 — 8/8 tests, lint et build Next.js verts.
+- Blocages : aucun blocage fonctionnel. La connexion, les sessions, les rôles et la validation secrétaire restent volontairement hors de cette verticale.
 
 ## Dernier bilan
 
-- Date : 10/12/2026 — suivi Matteo.
-- Branche / PR / commit : `feat/project-bootstrap` ; PR #3 vers `dev` ; commits `41f2153` à `93bef99`, puis mise à jour de suivi de la PR.
-- Réalisé et commité : configuration locale, backend Spring Boot 4.1.2 modulaire, erreurs HTTP 400/409, contrats paiement/outbox/audit, migration PostgreSQL, accueil Next.js responsive, routes privées `noindex`, Docker Compose, Nginx même origine, sauvegarde et CI.
-- Tests (commandes + résultats) : `mvn -B test` sous Java 21 — 10/10 ; `npm test` — 3/3 ; `npm run lint` — succès ; `npm run build` — succès ; `docker compose config --quiet` — succès ; stack — services sains, `/` et `/actuator/health` à 200, route API anonyme à 401.
-- Contrats API / migrations / événements affectés : `ApiProblem`, `BusinessConflictException`, `PaymentGateway`, `OutboxPublisher`, `AuditTrail` ; migration `V20261208143000__create_outbox_and_audit_tables.sql`.
-- Points à coordonner : confirmer le domaine public avant production ; logo, photos et contenus officiels restent à fournir par le club. Aucune intégration externe réelle n'est activée.
-- Prochain lot : faire relire et fusionner la PR de bootstrap vers `dev`, puis créer une branche courte depuis `origin/dev` pour l'authentification.
+- Date : 10/12/2026 — Codex pour Matteo.
+- Branche / PR / commit : `feat/authentication-foundation` ; PR à ouvrir vers `dev` ; commits `3805e2e`, `85fb2cb`, `8ab7d2a` avant documentation finale.
+- Réalisé et commité : fiche membre minimale `PENDING`, compte désactivé lié, inscription atomique et anti-doublon, vérification email, activation par invitation, protection CSRF, emails Mailpit, écrans d'inscription/vérification/activation.
+- Tests (commandes + résultats) : tests Maven sous Java 21 avec PostgreSQL 17 Testcontainers exécutés par groupes et verts ; `npm test` — 8/8 ; `npm run lint` — succès ; `npm run build` — succès.
+- Contrats API / migrations affectés : `POST /api/v1/auth/register`, `/email-verification/confirm`, `/account-activation/confirm`, `GET /csrf` ; migration `V20261210094500__create_members_and_identity_foundation.sql`.
+- Points à coordonner : la validation effective par secrétaire et l'émission d'invitations depuis l'administration seront réalisées dans les lots suivants. Aucun rattachement familial automatique n'existe.
+- Prochain lot : connexion par session, lecture du compte courant et rôles de base, puis validation secrétaire du nouveau membre.
