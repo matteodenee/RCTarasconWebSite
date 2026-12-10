@@ -54,6 +54,26 @@ class ApiExceptionHandlerTests {
                 .andExpect(jsonPath("$.detail").value("The resource already exists"));
     }
 
+    @Test
+    void resourceNotFoundReturnsNotFoundProblem() throws Exception {
+        mockMvc.perform(get("/test/not-found"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.title").value("Resource not found"))
+                .andExpect(jsonPath("$.detail").value("Missing resource"));
+    }
+
+    @Test
+    void invalidDomainRequestReturnsBadRequestProblem() throws Exception {
+        mockMvc.perform(get("/test/invalid-domain"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Invalid request"))
+                .andExpect(jsonPath("$.detail").value("Invalid date range"));
+    }
+
     @RestController
     @RequestMapping("/test")
     static class TestController {
@@ -66,6 +86,16 @@ class ApiExceptionHandlerTests {
         @GetMapping("/conflict")
         void conflict() {
             throw new BusinessConflictException("The resource already exists");
+        }
+
+        @GetMapping("/not-found")
+        void notFound() {
+            throw new ResourceNotFoundException("Missing resource");
+        }
+
+        @GetMapping("/invalid-domain")
+        void invalidDomain() {
+            throw new InvalidRequestException("Invalid date range");
         }
     }
 
