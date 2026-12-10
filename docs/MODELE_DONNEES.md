@@ -176,24 +176,24 @@ Contraintes : pas d'auto-rattachement ; pas de doublon **actif** sur `(responsib
 
 ### `season`
 
-`id UUID PK`, `name VARCHAR(20) UNIQUE`, `start_date DATE`, `end_date DATE`, `status VARCHAR(20)` (`PREPARATION`, `INTERSEASON`, `ACTIVE`, `ARCHIVED`), `created_at`, `updated_at`.
+`id UUID PK`, `name VARCHAR(20) UNIQUE`, `start_date DATE`, `end_date DATE`, `status VARCHAR(20)` (`PREPARATION`, `INTERSEASON`, `ACTIVE`, `ARCHIVED`), `created_at TIMESTAMPTZ`, `updated_at TIMESTAMPTZ`.
 
-- **Au plus une** saison `ACTIVE` (index unique partiel PostgreSQL sur une constante avec condition `status = 'ACTIVE'`).
-- L'activation peut être pilotée par date de reprise des entraînements ; automatisme/confirmation à confirmer (§12). Les formulaires présélectionnent **la saison active**, pas arbitrairement l'année civile.
+- **Au plus une** saison `ACTIVE` (index unique partiel PostgreSQL `uq_season_single_active` sur `((true)) WHERE status = 'ACTIVE'`), avec contrainte `CHECK (start_date < end_date)`.
+- **Règle V1 d'activation :** activation atomique pilotée par un directeur (`POST /seasons/{seasonId}/activate`) avec confirmation explicite (`confirmReplaceActive: true`) si une autre saison est déjà `ACTIVE` (archivage préalable puis activation avec journalisation `AuditTrail`, sans suppression d'historique). Les formulaires présélectionnent **la saison active**, pas arbitrairement l'année civile.
 
 ### `team`
 
-`id UUID PK`, `name VARCHAR(150)`, `description TEXT NULL`, `active BOOLEAN`, `created_at`, `updated_at`. Une équipe existe indépendamment des saisons. Son nom n'est pas nécessairement la catégorie d'âge (ex. seniors féminines).
+`id UUID PK`, `name VARCHAR(150)`, `description TEXT NULL`, `active BOOLEAN DEFAULT TRUE`, `created_at TIMESTAMPTZ`, `updated_at TIMESTAMPTZ`. Unicité insensible à la casse via index `UNIQUE (LOWER(name))` (`uq_team_name_lower`). Une équipe existe indépendamment des saisons. Son nom n'est pas nécessairement la catégorie d'âge (ex. seniors féminines).
 
 ### `season_team`
 
-`id UUID PK`, `season_id UUID FK`, `team_id UUID FK`, `birth_year_min SMALLINT NULL`, `birth_year_max SMALLINT NULL`, `active BOOLEAN`, `UNIQUE(season_id, team_id)`. Vérifier `birth_year_min <= birth_year_max` lorsque les deux sont renseignées.
+`id UUID PK`, `season_id UUID FK`, `team_id UUID FK`, `birth_year_min SMALLINT NULL`, `birth_year_max SMALLINT NULL`, `active BOOLEAN DEFAULT TRUE`, `created_at TIMESTAMPTZ`, `updated_at TIMESTAMPTZ`, `UNIQUE(season_id, team_id)`. Contraintes PostgreSQL : bornes comprises dans `1900..2100` et `birth_year_min <= birth_year_max` lorsque les deux sont renseignées.
 
 Si plusieurs équipes sont compatibles avec une année de naissance, le membre peut faire une demande de choix ; les responsables autorisés peuvent corriger l'affectation.
 
 ### `member_team_assignment`
 
-`id UUID PK`, `member_id UUID FK`, `season_team_id UUID FK`, `start_date DATE`, `end_date DATE NULL`, `assigned_by UUID FK user_account`, `created_at`. Historiser les transferts en **clôturant** l'affectation précédente, sans l'écraser. Règle nominale : une équipe principale à la fois pour un joueur dans la saison ; les cas d'exception passent par une demande/validation métier.
+`id UUID PK`, `member_id UUID FK`, `season_team_id UUID FK`, `start_date DATE`, `end_date DATE NULL`, `reason TEXT NULL` (validé pour le Lot 1B), `assigned_by UUID FK user_account`, `created_at TIMESTAMPTZ`. Historiser les transferts en **clôturant** l'affectation précédente, sans l'écraser. Règle nominale : une équipe principale à la fois pour un joueur dans la saison ; les cas d'exception passent par une demande/validation métier.
 
 ### `team_change_request`
 
@@ -201,7 +201,7 @@ Si plusieurs équipes sont compatibles avec une année de naissance, le membre p
 
 ### `club_function` et `member_function_assignment`
 
-- `club_function(id UUID PK, name VARCHAR(100), description TEXT NULL, active BOOLEAN)` ; liste **créable/modifiable par les directeurs**.
+- `club_function(id UUID PK, name VARCHAR(100), description TEXT NULL, active BOOLEAN DEFAULT TRUE, created_at TIMESTAMPTZ, updated_at TIMESTAMPTZ)` avec index d'unicité insensible à la casse `UNIQUE (LOWER(name))` (`uq_club_function_name_lower`) ; liste **créable/modifiable par les directeurs**.
 - `member_function_assignment(id UUID PK, member_id UUID FK, function_id UUID FK, season_id UUID FK, season_team_id UUID NULL FK, start_date DATE, end_date DATE NULL, assigned_by UUID FK user_account)`.
 - La fonction peut ne pas être liée à une équipe (bénévole, secrétaire, etc.). **Seuls les directeurs** créent, attribuent et retirent les fonctions. Une même personne peut cumuler joueur/entraîneur/bénévole ; les dotations sont ciblées séparément.
 
@@ -417,7 +417,7 @@ Les contrôles complets (champs sensibles, périmètres équipe, délégations b
 4. **Règles financières :** arrondi des pourcentages, priorité en cas de tarifs périodiques chevauchants, nature exacte des écritures de correction/remboursement, traitement d'un trop-perçu.
 5. **Commandes fournisseur :** format du mail/fichier, notion de seuil (prix d'achat ou valeur des commandes clients), condition de première échéance, gestion des échecs et de la confirmation de réception par fournisseur.
 6. **Stocks :** suivi facultatif validé ; si activé, définir réservation, réapprovisionnement, survente, modifications manuelles.
-7. **Saisons :** activation automatique à date ou confirmation directeur ; comportement si date atteinte et saison précédente non clôturée.
+7. **Saisons :** en V1, l'activation est manuelle et atomique par un directeur avec confirmation explicite (`confirmReplaceActive: true`) lorsqu'une saison active existe déjà ; une éventuelle automatisation à date reste ouverte pour une évolution ultérieure.
 8. **Dotations :** définition précise de la commande « passée » (enregistrement manuel d'une date/référence), traitement des changements de bénéficiaires après clôture, produit sans taille.
 9. **Inscription initiale :** fichiers Excel réels, qualité des identifiants de rapprochement et validation des invitations parent-enfant.
 10. **Autorisations déléguées :** qui peut valider/enregistrer la distribution, réceptionner les commandes, gérer les annulations et rembourser la boutique.
