@@ -130,28 +130,33 @@ L'identifiant de membre transmis dans une URL **ne suffit jamais** à autoriser 
 
 | Méthode | Route | Accès | Effet attendu |
 |---|---|---|---|
-| `GET` | `/seasons` | Connecté (données minimales) / Sec/Dir | Liste des saisons accessibles |
-| `GET` | `/seasons/current` | Public (nom/dates seulement) | Saison **active configurée**, non supposée à partir de la seule horloge |
-| `POST` | `/seasons` | Dir | Prépare une nouvelle saison et reprend les paramètres configurables |
-| `PATCH` | `/seasons/{seasonId}` | Dir | Dates, étapes et configuration ; conflits contrôlés |
-| `POST` | `/seasons/{seasonId}/activate` | Dir ou tâche planifiée | Activation atomique : une seule saison active |
-| `POST` | `/seasons/{seasonId}/archive` | Dir | Archivage sans destruction des historiques |
-| `GET` | `/teams` | Public (noms actifs) / Connecté | Liste des équipes, éventuellement par `seasonId` |
-| `POST` | `/teams` | Dir | Crée une équipe permanente |
-| `PATCH` | `/teams/{teamId}` | Dir | Renomme ou désactive équipe |
-| `POST` | `/seasons/{seasonId}/teams` | Dir | Associe équipe à saison, configure années de naissance |
-| `PATCH` | `/season-teams/{id}` | Dir | Modifie règles d'âge de cette saison seulement |
-| `GET` | `/members/{memberId}/team-assignments` | Self/Family/Sec/Dir | Historique d'affectation autorisé |
-| `POST` | `/members/{memberId}/team-change-requests` | Self/Family | Demande une autre équipe |
-| `POST` | `/team-change-requests/{id}/decide` | Sec/Dir | Accepte ou refuse, notifie et historise |
-| `PUT` | `/members/{memberId}/team-assignment` | Sec/Dir | Affecte directement, avec raison et historique |
-| `GET` | `/club-functions` | Connecté | Liste des fonctions disponibles (sans privilèges implicites) |
-| `POST` | `/club-functions` | Dir | Crée fonction métier librement |
-| `PATCH` | `/club-functions/{id}` | Dir | Modifie/désactive fonction |
-| `POST` | `/members/{memberId}/functions` | Dir | Attribue fonction + saison + équipe optionnelle |
-| `PATCH` | `/member-function-assignments/{id}` | Dir | Met fin / modifie affectation fonctionnelle |
+| `GET` | `/seasons` | `ROLE_USER` (champs minimaux) / `ROLE_SECRETARY` / `ROLE_DIRECTOR` | Liste des saisons triée par `startDate DESC` (`createdAt`/`updatedAt` réservés à `ROLE_SECRETARY`/`ROLE_DIRECTOR`) |
+| `GET` | `/seasons/current` | Public | Saison **active configurée** (`id`, `name`, `startDate`, `endDate`, `status`), ou `404` si aucune saison active |
+| `POST` | `/seasons` | `ROLE_DIRECTOR` | Crée une saison en `PREPARATION` ; reprise optionnelle des `season_team` actives via `copyTeamsFromSeasonId` et `birthYearOffset` (`-10..10`, défaut `0`) |
+| `PATCH` | `/seasons/{seasonId}` | `ROLE_DIRECTOR` | Met à jour `name`, `startDate`, `endDate` et/ou `status` entre `PREPARATION` et `INTERSEASON` (`409` si archivée, doublon de nom ou passage direct `ACTIVE`/`ARCHIVED`) |
+| `POST` | `/seasons/{seasonId}/activate` | `ROLE_DIRECTOR` | Activation atomique : corps optionnel `{ confirmReplaceActive?: boolean }` ; si une saison active existe déjà, `409` sans `confirmReplaceActive: true`, sinon archivage + activation journalisés via `AuditTrail` |
+| `POST` | `/seasons/{seasonId}/archive` | `ROLE_DIRECTOR` | Archivage sans destruction des historiques, journalisé via `AuditTrail` (`409` si déjà archivée) |
+| `GET` | `/teams` | Public (actives) / `ROLE_SECRETARY` / `ROLE_DIRECTOR` (`includeInactive=true`) | Liste des équipes permanentes (ou associées si `seasonId`, filtrable par `birthYear`, `404` si `seasonId` inconnu) |
+| `POST` | `/teams` | `ROLE_DIRECTOR` | Crée une équipe permanente (`active = true`, `409` si nom en doublon insensible à la casse) |
+| `PATCH` | `/teams/{teamId}` | `ROLE_DIRECTOR` | Modifie `name`, `description`, `active` (`404` introuvable, `409` doublon de nom) |
+| `GET` | `/seasons/{seasonId}/teams` | Public (actives) / `ROLE_SECRETARY` / `ROLE_DIRECTOR` (`includeInactive=true`) | Liste des associations `season_team` de la saison (filtre optionnel `birthYear`, `404` si saison inconnue) |
+| `POST` | `/seasons/{seasonId}/teams` | `ROLE_DIRECTOR` | Associe une équipe permanente active à une saison avec `birthYearMin`/`birthYearMax` optionnels (`400`, `404`, `409`) |
+| `PATCH` | `/season-teams/{id}` | `ROLE_DIRECTOR` | Modifie `birthYearMin`, `birthYearMax`, `active` pour cette saison seulement (`400`, `404`, `409` si saison archivée) |
+| `GET` | `/members/{memberId}/team-assignments` | Self/Family/Sec/Dir | Historique d'affectation autorisé (Lot 1B) |
+| `POST` | `/members/{memberId}/team-change-requests` | Self/Family | Demande une autre équipe (Lot 1B) |
+| `POST` | `/team-change-requests/{id}/decide` | Sec/Dir | Accepte ou refuse, notifie et historise (Lot 1B) |
+| `PUT` | `/members/{memberId}/team-assignment` | Sec/Dir | Affecte directement, avec raison et historique (Lot 1B) |
+| `GET` | `/club-functions` | `ROLE_USER` / `ROLE_SECRETARY` / `ROLE_DIRECTOR` | Liste des fonctions disponibles triée par nom (`includeInactive=true` réservé à `ROLE_DIRECTOR`) |
+| `POST` | `/club-functions` | `ROLE_DIRECTOR` | Crée fonction métier librement (`active = true`, `409` si doublon insensible à la casse) |
+| `PATCH` | `/club-functions/{id}` | `ROLE_DIRECTOR` | Modifie/désactive fonction (`404` introuvable, `409` doublon) |
+| `POST` | `/members/{memberId}/functions` | `ROLE_DIRECTOR` | Attribue fonction + saison + équipe optionnelle (Lot 1B) |
+| `PATCH` | `/member-function-assignments/{id}` | `ROLE_DIRECTOR` | Met fin / modifie affectation fonctionnelle (Lot 1B) |
 
-**Validé :** seuls les directeurs créent, attribuent et retirent les fonctions. Les secrétaires peuvent changer l'équipe d'un joueur, pas lui attribuer une fonction. La saison est **préremplie** à partir de la saison active configurée, et non obligatoirement déduite de l'année civile. En cas de plusieurs équipes d'âge compatible, présentation du choix et validation selon le parcours.
+**Validé (Lot 1A) :**
+- Rôles Spring Security stricts : `ROLE_USER`, `ROLE_SECRETARY`, `ROLE_DIRECTOR` (401 anonyme, 403 rôle insuffisant).
+- Toutes les erreurs du module utilisent `application/problem+json` : `400` pour validation/dates/bornes invalides, `404` pour ressource absente ou aucune saison active, `409` pour conflit métier/unicité/état incompatible (jamais `422`).
+- Seuls les directeurs (`ROLE_DIRECTOR`) créent et administrent les saisons, équipes, associations saison-équipe et fonctions club (ainsi que les attributions/retraits de fonctions en Lot 1B). Les secrétaires (`ROLE_SECRETARY`) pourront changer l'équipe d'un joueur (Lot 1B), mais pas lui attribuer une fonction.
+- La saison est **préremplie** à partir de la saison active configurée, et non obligatoirement déduite de l'année civile. En cas de plusieurs équipes d'âge compatible, présentation du choix et validation selon le parcours.
 
 ## 6. Intersaison, inscriptions et licence FFR — propriétaire : `registrations`
 
