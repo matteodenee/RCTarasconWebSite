@@ -1,5 +1,6 @@
 package fr.rctarascon.platform.shared.web;
 
+import fr.rctarascon.platform.identity.InvalidAuthTokenException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
@@ -21,7 +22,8 @@ public class ApiExceptionHandler {
     @ExceptionHandler({
         MethodArgumentNotValidException.class,
         ConstraintViolationException.class,
-        HttpMessageNotReadableException.class
+        HttpMessageNotReadableException.class,
+        InvalidAuthTokenException.class
     })
     ResponseEntity<ApiProblem> handleInvalidRequest(Exception exception, HttpServletRequest request) {
         return problem(

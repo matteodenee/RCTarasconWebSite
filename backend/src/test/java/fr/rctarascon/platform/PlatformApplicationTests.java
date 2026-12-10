@@ -1,13 +1,16 @@
 package fr.rctarascon.platform;
 
 import fr.rctarascon.platform.identity.PublicRegistrationService;
+import fr.rctarascon.platform.identity.EmailVerificationService;
+import fr.rctarascon.platform.identity.AccountActivationService;
 import fr.rctarascon.platform.members.api.MemberRegistration;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(properties = {
-        "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration,org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration"
+        "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration,org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration",
+        "management.health.mail.enabled=false"
 })
 class PlatformApplicationTests {
 
@@ -16,6 +19,12 @@ class PlatformApplicationTests {
 
     @MockitoBean
     private MemberRegistration memberRegistration;
+
+    @MockitoBean
+    private EmailVerificationService emailVerificationService;
+
+    @MockitoBean
+    private AccountActivationService accountActivationService;
 
     @Test
     void applicationContextStartsWithoutExternalInfrastructure() {

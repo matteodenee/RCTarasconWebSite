@@ -48,4 +48,20 @@ class AuthTokenEntity {
         this.expiresAt = expiresAt;
         this.createdAt = createdAt;
     }
+
+    UUID accountId() {
+        return accountId;
+    }
+
+    Instant expiresAt() {
+        return expiresAt;
+    }
+
+    boolean isConsumed() {
+        return consumedAt != null;
+    }
+
+    void consume(Instant consumedAt) {
+        this.consumedAt = consumedAt;
+    }
 }

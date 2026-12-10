@@ -49,4 +49,14 @@ class UserAccountEntity {
     UUID id() {
         return id;
     }
+
+    void verifyEmail(Instant verifiedAt) {
+        emailVerifiedAt = verifiedAt;
+        enabled = true;
+    }
+
+    void activateFromInvitation(String encodedPassword, Instant activatedAt) {
+        passwordHash = encodedPassword;
+        verifyEmail(activatedAt);
+    }
 }
