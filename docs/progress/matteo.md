@@ -5,14 +5,14 @@
 ## État actuel
 
 - Branche active : `feat/authentication-foundation`, issue de `origin/dev` (`c2fa0d9`, intégration squash de la PR #3).
-- Dernier SHA avant correctifs de revue : `a33bc62` ; correctifs outbox/sécurité/React dans le commit accompagnant ce checkpoint.
-- PR : à ouvrir vers `dev` après la revue finale de la branche ; la PR #3 de bootstrap est intégrée.
+- Dernier SHA de code vérifié : `275fefa` (correctifs outbox/sécurité/React), poussé sur origin ; le commit de suivi suivant ne change que ce checkpoint.
+- PR : [#5](https://github.com/matteodenee/RCTarasconWebSite/pull/5) ouverte vers `dev` ; la PR #3 de bootstrap est intégrée.
 - Lot : première verticale d'authentification — inscription publique, vérification email et activation d'un compte précréé.
 - Réalisé : modèle `member` unique, FK obligatoire unique, inscription atomique avec outbox persistante, aucune association automatique ; jetons hachés consommés sous verrou, liens en fragment effacé, CSRF, limitation inscription, interfaces non indexables. Reprises SMTP bornées à huit, erreurs sans données privées ; tests React StrictMode.
 - Vérification du 10/12/2026 : `mvn -q test` dans `maven:3.9.12-eclipse-temurin-21`, socket Docker pour PostgreSQL 17 Testcontainers — 27 tests, zéro échec/erreur/ignoré. Dans `node:24.11.1-bookworm-slim` : `npm test` — 8/8 ; `npm run lint` et `npm run build` — succès. `docker compose --env-file .env.example config --quiet` et `git diff --check` — succès.
-- Statut : correctifs vérifiés, publication pour revue ; aucune fusion autonome.
+- Statut : en revue, branche publiée ; aucune fusion autonome.
 - Limites : connexion, sessions, rôles, validation secrétaire et émission administrative des invitations restent à développer. Seule la consommation d'une invitation précréée est opérationnelle/testée ; ne pas annoncer un parcours administratif complet. Tous les accès sensibles restent fermés par défaut. SMTP reste au moins une fois en cas de crash après envoi.
-- Prochaine action : publier la branche et sa PR vers `dev`, contrôler la CI sans polling ; traiter les retours, puis connexion/rôles et émission sécurisée d'invitations. PR Théo #4 : nouveau SHA observé `dcf4b829c5de9996218abaaa9f3c47e0de5893df`, non revu ici ; une autre conversation de revue existe, ne pas dupliquer ses publications.
+- Prochaine action : contrôler la CI de la PR #5 sans polling ; traiter les retours, puis connexion/rôles et émission sécurisée d'invitations. PR Théo #4 : nouveau SHA observé `dcf4b829c5de9996218abaaa9f3c47e0de5893df`, non revu ici ; une autre conversation de revue existe, ne pas dupliquer ses publications.
 
 ## Dernier bilan
 
