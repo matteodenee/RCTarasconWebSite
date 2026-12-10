@@ -1,19 +1,13 @@
 package fr.rctarascon.platform.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import fr.rctarascon.platform.identity.PublicRegistrationService.RegisterAccountCommand;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -37,6 +31,7 @@ class PublicRegistrationIntegrationTests {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add("app.notifications.delivery-enabled", () -> "false");
     }
 
     @Autowired
@@ -48,15 +43,12 @@ class PublicRegistrationIntegrationTests {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    @Autowired
-    private RecordingVerificationMessageSender messageSender;
-
     @BeforeEach
     void resetDatabase() {
+        jdbc.update("DELETE FROM outbox_event");
         jdbc.update("DELETE FROM auth_token");
         jdbc.update("DELETE FROM user_account");
         jdbc.update("DELETE FROM member");
-        messageSender.reset();
     }
 
     @Test
@@ -79,13 +71,13 @@ class PublicRegistrationIntegrationTests {
         assertThat(storedPassword).isNotEqualTo("Strong-passphrase-2026");
         assertThat(passwordEncoder.matches("Strong-passphrase-2026", storedPassword)).isTrue();
 
-        assertThat(messageSender.verificationTokens).hasSize(1);
-        var rawToken = messageSender.verificationTokens.getFirst().token();
-        assertThat(rawToken).isNotBlank();
-        assertThat(jdbc.queryForObject("SELECT token_hash FROM auth_token", String.class))
-                .doesNotContain(rawToken);
         assertThat(jdbc.queryForObject("SELECT purpose FROM auth_token", String.class))
                 .isEqualTo("EMAIL_VERIFICATION");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT event_type FROM outbox_event", String.class))
+                .isEqualTo("identity.email-verification.requested");
+        assertThat(jdbc.queryForObject("SELECT payload ? 'tokenId' FROM outbox_event", Boolean.class)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT payload ? 'token' FROM outbox_event", Boolean.class)).isFalse();
     }
 
     @Test
@@ -98,6 +90,7 @@ class PublicRegistrationIntegrationTests {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM member", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM user_account", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM auth_token", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event", Long.class)).isEqualTo(1);
     }
 
     @Test
@@ -108,7 +101,7 @@ class PublicRegistrationIntegrationTests {
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM member", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM user_account", Long.class)).isZero();
-        assertThat(messageSender.assistanceEmails).containsExactly("parent@example.org");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event", Long.class)).isZero();
     }
 
     @Test
@@ -119,20 +112,18 @@ class PublicRegistrationIntegrationTests {
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM member", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM user_account", Long.class)).isZero();
-        assertThat(messageSender.assistanceEmails).containsExactly("new@example.org");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event", Long.class)).isZero();
     }
 
     @Test
-    void messageFailureRollsBackMemberAccountAndTokenTogether() {
-        messageSender.failVerification = true;
+    void registrationPersistsAccountTokenAndOutboxAtomicallyWithoutCallingSmtp() {
+        registrationService.register(
+                command("parent@example.org", "Alice", "Martin", "Strong-passphrase-2026"));
 
-        assertThatThrownBy(() -> registrationService.register(
-                        command("parent@example.org", "Alice", "Martin", "Strong-passphrase-2026")))
-                .isInstanceOf(VerificationDeliveryException.class);
-
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM member", Long.class)).isZero();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_account", Long.class)).isZero();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM auth_token", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM member", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_account", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM auth_token", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event", Long.class)).isEqualTo(1);
     }
 
     private RegisterAccountCommand command(String email, String firstName, String lastName, String password) {
@@ -159,40 +150,4 @@ class PublicRegistrationIntegrationTests {
                 email);
     }
 
-    @TestConfiguration
-    static class SenderConfiguration {
-
-        @Bean
-        @Primary
-        RecordingVerificationMessageSender recordingVerificationMessageSender() {
-            return new RecordingVerificationMessageSender();
-        }
-    }
-
-    static final class RecordingVerificationMessageSender implements VerificationMessageSender {
-        private final List<VerificationMessage> verificationTokens = new ArrayList<>();
-        private final List<String> assistanceEmails = new ArrayList<>();
-        private boolean failVerification;
-
-        @Override
-        public void sendVerification(String email, String rawToken) {
-            if (failVerification) {
-                throw new VerificationDeliveryException("Test delivery failure");
-            }
-            verificationTokens.add(new VerificationMessage(email, rawToken));
-        }
-
-        @Override
-        public void sendClubAssistance(String email) {
-            assistanceEmails.add(email);
-        }
-
-        void reset() {
-            verificationTokens.clear();
-            assistanceEmails.clear();
-            failVerification = false;
-        }
-    }
-
-    private record VerificationMessage(String email, String token) {}
 }

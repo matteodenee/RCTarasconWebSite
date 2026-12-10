@@ -5,12 +5,14 @@
 ## État actuel
 
 - Branche active : `feat/authentication-foundation`, issue de `origin/dev` (`c2fa0d9`, intégration squash de la PR #3).
-- Derniers commits : `3805e2e` (modèle transactionnel inscription/membre), `85fb2cb` (API sécurisée et invitation), `8ab7d2a` (parcours frontend).
+- Dernier SHA avant correctifs de revue : `a33bc62` ; correctifs outbox/sécurité/React dans le commit accompagnant ce checkpoint.
 - PR : à ouvrir vers `dev` après la revue finale de la branche ; la PR #3 de bootstrap est intégrée.
 - Lot : première verticale d'authentification — inscription publique, vérification email et activation d'un compte précréé.
-- Réalisé : modèle `member` unique dans le module `members`, compte obligatoire lié par FK unique, création atomique sans auto-rattachement, détection prudente de correspondances, jetons hachés à usage unique, CSRF, SMTP local Mailpit et interfaces responsive non indexables.
-- Tests exécutés : backend Java 21/PostgreSQL 17 par groupes — inscription transactionnelle, API/CSRF/invitation, migrations, erreurs, contexte, sécurité et modularité verts ; frontend Node 24 — 8/8 tests, lint et build Next.js verts.
-- Blocages : aucun blocage fonctionnel. La connexion, les sessions, les rôles et la validation secrétaire restent volontairement hors de cette verticale.
+- Réalisé : modèle `member` unique, FK obligatoire unique, inscription atomique avec outbox persistante, aucune association automatique ; jetons hachés consommés sous verrou, liens en fragment effacé, CSRF, limitation inscription, interfaces non indexables. Reprises SMTP bornées à huit, erreurs sans données privées ; tests React StrictMode.
+- Vérification du 10/12/2026 : `mvn -q test` dans `maven:3.9.12-eclipse-temurin-21`, socket Docker pour PostgreSQL 17 Testcontainers — 27 tests, zéro échec/erreur/ignoré. Dans `node:24.11.1-bookworm-slim` : `npm test` — 8/8 ; `npm run lint` et `npm run build` — succès. `docker compose --env-file .env.example config --quiet` et `git diff --check` — succès.
+- Statut : correctifs vérifiés, publication pour revue ; aucune fusion autonome.
+- Limites : connexion, sessions, rôles, validation secrétaire et émission administrative des invitations restent à développer. Seule la consommation d'une invitation précréée est opérationnelle/testée ; ne pas annoncer un parcours administratif complet. Tous les accès sensibles restent fermés par défaut. SMTP reste au moins une fois en cas de crash après envoi.
+- Prochaine action : publier la branche et sa PR vers `dev`, contrôler la CI sans polling ; traiter les retours, puis connexion/rôles et émission sécurisée d'invitations. PR Théo #4 : nouveau SHA observé `dcf4b829c5de9996218abaaa9f3c47e0de5893df`, non revu ici ; une autre conversation de revue existe, ne pas dupliquer ses publications.
 
 ## Dernier bilan
 
@@ -18,6 +20,6 @@
 - Branche / PR / commit : `feat/authentication-foundation` ; PR à ouvrir vers `dev` ; commits `3805e2e`, `85fb2cb`, `8ab7d2a` avant documentation finale.
 - Réalisé et commité : fiche membre minimale `PENDING`, compte désactivé lié, inscription atomique et anti-doublon, vérification email, activation par invitation, protection CSRF, emails Mailpit, écrans d'inscription/vérification/activation.
 - Tests (commandes + résultats) : tests Maven sous Java 21 avec PostgreSQL 17 Testcontainers exécutés par groupes et verts ; `npm test` — 8/8 ; `npm run lint` — succès ; `npm run build` — succès.
-- Contrats API / migrations affectés : `POST /api/v1/auth/register`, `/email-verification/confirm`, `/account-activation/confirm`, `GET /csrf` ; migration `V20261210094500__create_members_and_identity_foundation.sql`.
+- Contrats API / migrations affectés : `POST /api/v1/auth/register`, `/email-verification/confirm`, `/account-activation/confirm`, `GET /csrf` ; migration `V20261210130741__create_members_and_identity_foundation.sql` (horodatage adapté pour éviter une collision avec la PR #4).
 - Points à coordonner : la validation effective par secrétaire et l'émission d'invitations depuis l'administration seront réalisées dans les lots suivants. Aucun rattachement familial automatique n'existe.
 - Prochain lot : connexion par session, lecture du compte courant et rôles de base, puis validation secrétaire du nouveau membre.

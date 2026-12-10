@@ -8,17 +8,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -45,6 +42,8 @@ class PublicRegistrationApiIntegrationTests {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add("app.notifications.delivery-enabled", () -> "false");
+        registry.add("app.auth.registration-requests-per-minute", () -> "100");
     }
 
     @Autowired
@@ -54,20 +53,20 @@ class PublicRegistrationApiIntegrationTests {
     private JdbcTemplate jdbc;
 
     @Autowired
-    private RecordingSender sender;
-
-    @Autowired
     private TokenHasher tokenHasher;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private EmailVerificationService emailVerificationService;
+
     @BeforeEach
     void resetDatabase() {
+        jdbc.update("DELETE FROM outbox_event");
         jdbc.update("DELETE FROM auth_token");
         jdbc.update("DELETE FROM user_account");
         jdbc.update("DELETE FROM member");
-        sender.tokens.clear();
     }
 
     @Test
@@ -122,6 +121,19 @@ class PublicRegistrationApiIntegrationTests {
     }
 
     @Test
+    void missingBirthDateReturnsBadRequestInsteadOfAnInternalError() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Alice","lastName":"Martin",
+                                 "email":"parent@example.org","password":"Strong-passphrase-2026"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Invalid request"));
+    }
+
+    @Test
     void emailVerificationIsSingleUseAndEnablesOnlyTheAccount() throws Exception {
         mockMvc.perform(post("/api/v1/auth/register")
                         .with(csrf())
@@ -129,7 +141,10 @@ class PublicRegistrationApiIntegrationTests {
                         .content(validRegistrationJson()))
                 .andExpect(status().isAccepted());
 
-        var rawToken = sender.tokens.getFirst();
+        var tokenId = jdbc.queryForObject("SELECT id FROM auth_token", UUID.class);
+        var accountId = jdbc.queryForObject("SELECT account_id FROM auth_token", UUID.class);
+        var purpose = jdbc.queryForObject("SELECT purpose FROM auth_token", String.class);
+        var rawToken = tokenHasher.rawToken(tokenId, accountId, purpose);
         mockMvc.perform(post("/api/v1/auth/email-verification/confirm")
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -147,6 +162,41 @@ class PublicRegistrationApiIntegrationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"" + rawToken + "\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void concurrentVerificationConsumesTheTokenExactlyOnce() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validRegistrationJson()))
+                .andExpect(status().isAccepted());
+
+        var tokenId = jdbc.queryForObject("SELECT id FROM auth_token", UUID.class);
+        var accountId = jdbc.queryForObject("SELECT account_id FROM auth_token", UUID.class);
+        var purpose = jdbc.queryForObject("SELECT purpose FROM auth_token", String.class);
+        var rawToken = tokenHasher.rawToken(tokenId, accountId, purpose);
+        var start = new CountDownLatch(1);
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> confirmAfter(start, rawToken));
+            var second = executor.submit(() -> confirmAfter(start, rawToken));
+            start.countDown();
+
+            assertThat(java.util.List.of(first.get(), second.get()))
+                    .containsExactlyInAnyOrder(true, false);
+        }
+        assertThat(jdbc.queryForObject("SELECT consumed_at IS NOT NULL FROM auth_token", Boolean.class)).isTrue();
+    }
+
+    private boolean confirmAfter(CountDownLatch start, String rawToken) throws InterruptedException {
+        start.await();
+        try {
+            emailVerificationService.confirm(rawToken);
+            return true;
+        } catch (InvalidAuthTokenException exception) {
+            return false;
+        }
     }
 
     @Test
@@ -212,25 +262,4 @@ class PublicRegistrationApiIntegrationTests {
                 """;
     }
 
-    @TestConfiguration
-    static class SenderConfiguration {
-
-        @Bean
-        @Primary
-        RecordingSender recordingSender() {
-            return new RecordingSender();
-        }
-    }
-
-    static final class RecordingSender implements VerificationMessageSender {
-        private final List<String> tokens = new ArrayList<>();
-
-        @Override
-        public void sendVerification(String email, String rawToken) {
-            tokens.add(rawToken);
-        }
-
-        @Override
-        public void sendClubAssistance(String email) {}
-    }
 }

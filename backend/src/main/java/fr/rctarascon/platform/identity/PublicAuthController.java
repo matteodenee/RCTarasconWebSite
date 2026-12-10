@@ -3,6 +3,7 @@ package fr.rctarascon.platform.identity;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
@@ -64,7 +65,7 @@ class PublicAuthController {
     record RegistrationRequest(
             @NotBlank @Size(max = 100) String firstName,
             @NotBlank @Size(max = 100) String lastName,
-            @Past LocalDate birthDate,
+            @NotNull @Past LocalDate birthDate,
             @NotBlank @Email @Size(max = 255) String email,
             @NotBlank @Size(min = 12, max = 128) String password) {}
 

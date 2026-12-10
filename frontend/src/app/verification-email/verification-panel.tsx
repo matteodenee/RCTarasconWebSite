@@ -1,23 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { postAuth } from "../../lib/auth-api";
 
 type VerificationState = "checking" | "verified" | "invalid";
 
-export function VerificationPanel({ token }: { token: string | null }) {
-  const [state, setState] = useState<VerificationState>(token ? "checking" : "invalid");
+export function VerificationPanel() {
+  const [state, setState] = useState<VerificationState>("checking");
+  const request = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
-    if (!token) return;
+    if (!request.current) {
+      const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      request.current = token
+        ? postAuth("/api/v1/auth/email-verification/confirm", { token })
+        : Promise.reject(new Error("Missing token"));
+    }
     let active = true;
-    postAuth("/api/v1/auth/email-verification/confirm", { token })
+    request.current
       .then(() => { if (active) setState("verified"); })
       .catch(() => { if (active) setState("invalid"); });
     return () => { active = false; };
-  }, [token]);
+  }, []);
 
   if (state === "checking") {
     return <p role="status">Vérification en cours…</p>;

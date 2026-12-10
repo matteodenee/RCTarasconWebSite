@@ -1,20 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 
 import { postAuth } from "../../lib/auth-api";
 
 type ActivationState = "idle" | "submitting" | "activated" | "error";
 
-export function ActivationForm({ token }: { token: string | null }) {
-  const [state, setState] = useState<ActivationState>(token ? "idle" : "error");
+export function ActivationForm() {
+  const [state, setState] = useState<ActivationState>("idle");
+  const [token, setToken] = useState<string | null>(null);
+  const capturedToken = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (capturedToken.current === undefined) {
+      capturedToken.current = new URLSearchParams(window.location.hash.slice(1)).get("token");
+    }
+    const fragmentToken = capturedToken.current;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    queueMicrotask(() => {
+      setToken(fragmentToken);
+      if (!fragmentToken) setState("error");
+    });
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!token) return;
     setState("submitting");
     const data = new FormData(event.currentTarget);
+    if (data.get("password") !== data.get("passwordConfirmation")) {
+      setState("error");
+      return;
+    }
     try {
       await postAuth("/api/v1/auth/account-activation/confirm", {
         token,
@@ -50,6 +68,18 @@ export function ActivationForm({ token }: { token: string | null }) {
           disabled={!token}
         />
         <small>12 caractères minimum.</small>
+      </label>
+      <label>
+        <span>Confirmer le mot de passe</span>
+        <input
+          name="passwordConfirmation"
+          type="password"
+          autoComplete="new-password"
+          minLength={12}
+          maxLength={128}
+          required
+          disabled={!token}
+        />
       </label>
       {state === "error" ? (
         <p className="form-feedback error" role="alert">

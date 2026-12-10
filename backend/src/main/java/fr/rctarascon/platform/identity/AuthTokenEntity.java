@@ -53,6 +53,14 @@ class AuthTokenEntity {
         return accountId;
     }
 
+    UUID id() {
+        return id;
+    }
+
+    String purpose() {
+        return purpose;
+    }
+
     Instant expiresAt() {
         return expiresAt;
     }

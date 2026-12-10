@@ -10,9 +10,16 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(properties = {
         "spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration,org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration",
-        "management.health.mail.enabled=false"
+        "management.health.mail.enabled=false",
+        "app.notifications.delivery-enabled=false"
 })
 class PlatformApplicationTests {
+
+    @MockitoBean
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    @MockitoBean(name = "identityOutboxMessageHandler")
+    private fr.rctarascon.platform.notifications.api.OutboxMessageHandler identityOutboxMessageHandler;
 
     @MockitoBean
     private PublicRegistrationService publicRegistrationService;

@@ -7,19 +7,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function VerificationPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ token?: string | string[] }>;
-}) {
-  const value = (await searchParams).token;
-  const token = typeof value === "string" ? value : null;
+export default function VerificationPage() {
   return (
     <main className="private-shell">
       <section className="private-card auth-card">
         <p className="eyebrow">Sécurité du compte</p>
         <h1>Vérification de votre email</h1>
-        <VerificationPanel token={token} />
+        <VerificationPanel />
       </section>
     </main>
   );

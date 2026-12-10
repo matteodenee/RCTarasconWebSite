@@ -4,11 +4,14 @@ import fr.rctarascon.platform.members.api.MemberRegistration;
 import fr.rctarascon.platform.members.api.MemberRegistration.CreatedMember;
 import fr.rctarascon.platform.members.api.MemberRegistration.PendingMemberRequest;
 import fr.rctarascon.platform.members.api.MemberRegistration.PotentialMemberMatch;
+import fr.rctarascon.platform.notifications.api.OutboxPublisher;
+import fr.rctarascon.platform.notifications.api.OutboxPublisher.OutboxMessage;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,7 +28,7 @@ public class PublicRegistrationService {
     private final AuthTokenRepository tokens;
     private final PasswordEncoder passwordEncoder;
     private final TokenHasher tokenHasher;
-    private final VerificationMessageSender messageSender;
+    private final OutboxPublisher outboxPublisher;
     private final EntityManager entityManager;
     private final Clock clock;
 
@@ -35,7 +38,7 @@ public class PublicRegistrationService {
             AuthTokenRepository tokens,
             PasswordEncoder passwordEncoder,
             TokenHasher tokenHasher,
-            VerificationMessageSender messageSender,
+            OutboxPublisher outboxPublisher,
             EntityManager entityManager,
             Clock clock) {
         this.memberRegistration = memberRegistration;
@@ -43,7 +46,7 @@ public class PublicRegistrationService {
         this.tokens = tokens;
         this.passwordEncoder = passwordEncoder;
         this.tokenHasher = tokenHasher;
-        this.messageSender = messageSender;
+        this.outboxPublisher = outboxPublisher;
         this.entityManager = entityManager;
         this.clock = clock;
     }
@@ -63,11 +66,6 @@ public class PublicRegistrationService {
                 command.birthDate(),
                 email));
         if (memberResult instanceof PotentialMemberMatch) {
-            try {
-                messageSender.sendClubAssistance(email);
-            } catch (VerificationDeliveryException ignored) {
-                // The public response must not disclose whether a matching member exists.
-            }
             return RegistrationReceipt.accepted();
         }
         var memberId = ((CreatedMember) memberResult).memberId();
@@ -79,15 +77,22 @@ public class PublicRegistrationService {
                 email,
                 passwordEncoder.encode(command.password()),
                 now));
-        var rawToken = tokenHasher.generateRawToken();
+        var tokenId = UUID.randomUUID();
+        var rawToken = tokenHasher.rawToken(tokenId, account.id(), "EMAIL_VERIFICATION");
         tokens.save(new AuthTokenEntity(
-                UUID.randomUUID(),
+                tokenId,
                 account.id(),
                 "EMAIL_VERIFICATION",
                 tokenHasher.hash(rawToken),
                 now.plus(VERIFICATION_VALIDITY),
                 now));
-        messageSender.sendVerification(email, rawToken);
+        outboxPublisher.publish(new OutboxMessage(
+                UUID.randomUUID(),
+                "identity.email-verification.requested",
+                "user_account",
+                account.id(),
+                Map.of("tokenId", tokenId.toString()),
+                now));
         return RegistrationReceipt.accepted();
     }
 

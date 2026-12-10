@@ -50,6 +50,10 @@ class UserAccountEntity {
         return id;
     }
 
+    String email() {
+        return email;
+    }
+
     void verifyEmail(Instant verifiedAt) {
         emailVerifiedAt = verifiedAt;
         enabled = true;

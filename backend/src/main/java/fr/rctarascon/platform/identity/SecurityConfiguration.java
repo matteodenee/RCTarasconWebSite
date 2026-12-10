@@ -3,6 +3,7 @@ package fr.rctarascon.platform.identity;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -18,7 +19,14 @@ class SecurityConfiguration {
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(
+                                HttpMethod.GET,
+                                "/actuator/health",
                                 "/actuator/health/**",
+                                "/api/v1/seasons/current",
+                                "/api/v1/teams",
+                                "/api/v1/seasons/*/teams")
+                        .permitAll()
+                        .requestMatchers(
                                 "/api/v1/auth/csrf",
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/email-verification/confirm",

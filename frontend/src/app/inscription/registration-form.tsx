@@ -13,6 +13,10 @@ export function RegistrationForm() {
     event.preventDefault();
     setState("submitting");
     const data = new FormData(event.currentTarget);
+    if (data.get("password") !== data.get("passwordConfirmation")) {
+      setState("error");
+      return;
+    }
     try {
       await postAuth("/api/v1/auth/register", {
         firstName: data.get("firstName"),
@@ -36,8 +40,8 @@ export function RegistrationForm() {
       <div className="form-feedback success" role="status">
         <h2>Demande reçue</h2>
         <p>
-          Consultez votre messagerie. Selon votre situation, vous recevrez un lien de
-          vérification ou les indications pour contacter le secrétariat.
+          Si la demande peut être traitée automatiquement, vous recevrez un lien de
+          vérification. Sinon, contactez le secrétariat sans recréer de compte.
         </p>
       </div>
     );
@@ -58,6 +62,17 @@ export function RegistrationForm() {
       <label>
         <span>Date de naissance</span>
         <input name="birthDate" type="date" autoComplete="bday" required />
+      </label>
+      <label>
+        <span>Confirmer le mot de passe</span>
+        <input
+          name="passwordConfirmation"
+          type="password"
+          autoComplete="new-password"
+          minLength={12}
+          maxLength={128}
+          required
+        />
       </label>
       <label>
         <span>Adresse email</span>

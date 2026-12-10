@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { VerificationPanel } from "./verification-panel";
@@ -15,17 +16,21 @@ describe("email verification panel", () => {
       }), { status: 200, headers: { "Content-Type": "application/json" } }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
 
-    render(<VerificationPanel token="email-token" />);
+    window.history.replaceState({}, "", "/verification-email#token=email-token");
+    render(<StrictMode><VerificationPanel /></StrictMode>);
 
     expect(await screen.findByText(/votre adresse email est vérifiée/i)).toBeInTheDocument();
+    expect(window.location.hash).toBe("");
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("does not call the API when the link has no token", () => {
+  it("does not call the API when the link has no token", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch");
 
-    render(<VerificationPanel token={null} />);
+    window.history.replaceState({}, "", "/verification-email");
+    render(<VerificationPanel />);
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/lien.*incomplet/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/lien.*incomplet/i);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

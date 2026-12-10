@@ -25,10 +25,11 @@ describe("public registration form", () => {
     fireEvent.change(screen.getByLabelText("Date de naissance"), { target: { value: "1987-04-12" } });
     fireEvent.change(screen.getByLabelText("Adresse email"), { target: { value: "parent@example.org" } });
     fireEvent.change(screen.getByLabelText(/^Mot de passe/), { target: { value: "Strong-passphrase-2026" } });
+    fireEvent.change(screen.getByLabelText(/^Confirmer le mot de passe/), { target: { value: "Strong-passphrase-2026" } });
     fireEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
 
     await screen.findByRole("status");
-    expect(screen.getByText(/consultez votre messagerie/i)).toBeInTheDocument();
+    expect(screen.getByText(/vous recevrez un lien de vérification/i)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/v1/auth/csrf", {
       credentials: "include",
     });
@@ -62,8 +63,9 @@ describe("public registration form", () => {
       ["Date de naissance", "1987-04-12"],
       ["Adresse email", "parent@example.org"],
       ["Mot de passe", "Strong-passphrase-2026"],
+      ["Confirmer le mot de passe", "Strong-passphrase-2026"],
     ]) {
-      fireEvent.change(screen.getByLabelText(label === "Mot de passe" ? /^Mot de passe/ : label), {
+      fireEvent.change(screen.getByLabelText(label === "Mot de passe" ? /^Mot de passe/ : label === "Confirmer le mot de passe" ? /^Confirmer le mot de passe/ : label), {
         target: { value },
       });
     }

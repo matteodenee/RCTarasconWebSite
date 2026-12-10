@@ -28,7 +28,7 @@ public class EmailVerificationService {
     @Transactional
     void confirm(String rawToken) {
         var now = clock.instant();
-        var token = tokens.findByTokenHashAndPurpose(tokenHasher.hash(rawToken), PURPOSE)
+        var token = tokens.findForUpdateByTokenHashAndPurpose(tokenHasher.hash(rawToken), PURPOSE)
                 .filter(candidate -> !candidate.isConsumed())
                 .filter(candidate -> candidate.expiresAt().isAfter(now))
                 .orElseThrow(InvalidAuthTokenException::new);
