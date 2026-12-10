@@ -2,7 +2,9 @@
 
 Socle du projet de fin d'études de Matteo et Théo pour le Rugby Club Tarascon. Le dépôt contient
 un monolithe modulaire Spring Boot, un frontend Next.js et une stack locale PostgreSQL, Mailpit et
-Nginx. Le bootstrap ne contient encore aucun compte, paiement réel ou donnée de licencié.
+Nginx. La première verticale d'identité permet l'inscription publique, la vérification de l'email et
+l'activation d'un compte précréé par invitation. Elle ne contient aucun paiement réel ni donnée de
+licencié réelle.
 
 ## Prérequis
 
@@ -28,6 +30,11 @@ Services disponibles par défaut :
 - frontend direct : <http://localhost:3000> ;
 - backend direct : <http://localhost:8080> ;
 - Mailpit : <http://localhost:8025>.
+
+Le parcours d'inscription est disponible sur <http://localhost:8088/inscription>. Les emails de
+développement sont capturés par Mailpit et ne sont pas envoyés vers Internet. L'inscription crée une
+fiche membre minimale en attente de validation ; elle ne rattache aucun enfant ni aucune fiche
+existante automatiquement.
 
 Arrêt local :
 
@@ -75,8 +82,8 @@ docker compose --env-file .env.example config --quiet
 - API métier sous `/api/v1`, contrôlée par Spring Boot ; le frontend ne porte aucune règle de
   confiance.
 - Swagger UI et OpenAPI sont activés avec le profil `dev`, désactivés par défaut et en production.
-- Les routes privées sont non indexables et l'espace membre redirige vers une page d'attente tant
-  que l'authentification n'est pas développée.
+- Les routes d'inscription, de vérification et d'activation sont non indexables. La connexion et les
+  sessions authentifiées restent le prochain incrément.
 - Les contrats `PaymentGateway`, outbox et audit n'appellent aucun service externe réel.
 - Les montants financiers futurs doivent rester des entiers en centimes.
 

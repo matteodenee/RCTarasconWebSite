@@ -4,20 +4,22 @@
 
 ## État actuel
 
-- Branche active : `feat/project-bootstrap`, issue de `origin/dev` (`be69298`).
-- Dernier commit de référence : `556d7df` avant le correctif de revue de cette branche.
-- PR ouverte : [#3 — bootstrap modular RC Tarascon platform](https://github.com/matteodenee/RCTarasconWebSite/pull/3), vers `dev`.
-- Lot : bootstrap technique complet ; authentification non commencée conformément au périmètre.
-- Correctifs de revue : réponses d'erreur en `application/problem+json`, proxy Actuator limité à `/actuator/health`, documentation locale retirée du suivi et garde-fous CI renforcés.
-- Tests exécutés : backend 10 tests verts sous Java 21 avec PostgreSQL 17 Testcontainers ; frontend 3 tests verts, lint sans erreur et build Next.js vert ; configuration Compose et syntaxe Nginx valides.
-- Blocages : le port hôte 8080 était déjà utilisé lors de la vérification ; la stack a été validée sur des ports isolés sans interrompre le service existant.
+- Branche active : `feat/authentication-foundation`, issue de `origin/dev` (`c2fa0d9`, intégration squash de la PR #3).
+- Dernier SHA de code vérifié : `275fefa` (correctifs outbox/sécurité/React), poussé sur origin ; le commit de suivi suivant ne change que ce checkpoint.
+- PR : [#5](https://github.com/matteodenee/RCTarasconWebSite/pull/5) ouverte vers `dev` ; la PR #3 de bootstrap est intégrée.
+- Lot : première verticale d'authentification — inscription publique, vérification email et activation d'un compte précréé.
+- Réalisé : modèle `member` unique, FK obligatoire unique, inscription atomique avec outbox persistante, aucune association automatique ; jetons hachés consommés sous verrou, liens en fragment effacé, CSRF, limitation inscription, interfaces non indexables. Reprises SMTP bornées à huit, erreurs sans données privées ; tests React StrictMode.
+- Vérification du 10/12/2026 : `mvn -q test` dans `maven:3.9.12-eclipse-temurin-21`, socket Docker pour PostgreSQL 17 Testcontainers — 27 tests, zéro échec/erreur/ignoré. Dans `node:24.11.1-bookworm-slim` : `npm test` — 8/8 ; `npm run lint` et `npm run build` — succès. `docker compose --env-file .env.example config --quiet` et `git diff --check` — succès.
+- Statut : en revue, branche publiée ; aucune fusion autonome.
+- Limites : connexion, sessions, rôles, validation secrétaire et émission administrative des invitations restent à développer. Seule la consommation d'une invitation précréée est opérationnelle/testée ; ne pas annoncer un parcours administratif complet. Tous les accès sensibles restent fermés par défaut. SMTP reste au moins une fois en cas de crash après envoi.
+- Prochaine action : contrôler la CI de la PR #5 sans polling ; traiter les retours, puis connexion/rôles et émission sécurisée d'invitations. PR Théo #4 : nouveau SHA observé `dcf4b829c5de9996218abaaa9f3c47e0de5893df`, non revu ici ; une autre conversation de revue existe, ne pas dupliquer ses publications.
 
 ## Dernier bilan
 
-- Date : 10/12/2026 — suivi Matteo.
-- Branche / PR / commit : `feat/project-bootstrap` ; PR #3 vers `dev` ; commits `41f2153` à `93bef99`, puis mise à jour de suivi de la PR.
-- Réalisé et commité : configuration locale, backend Spring Boot 4.1.2 modulaire, erreurs HTTP 400/409, contrats paiement/outbox/audit, migration PostgreSQL, accueil Next.js responsive, routes privées `noindex`, Docker Compose, Nginx même origine, sauvegarde et CI.
-- Tests (commandes + résultats) : `mvn -B test` sous Java 21 — 10/10 ; `npm test` — 3/3 ; `npm run lint` — succès ; `npm run build` — succès ; `docker compose config --quiet` — succès ; stack — services sains, `/` et `/actuator/health` à 200, route API anonyme à 401.
-- Contrats API / migrations / événements affectés : `ApiProblem`, `BusinessConflictException`, `PaymentGateway`, `OutboxPublisher`, `AuditTrail` ; migration `V20261208143000__create_outbox_and_audit_tables.sql`.
-- Points à coordonner : confirmer le domaine public avant production ; logo, photos et contenus officiels restent à fournir par le club. Aucune intégration externe réelle n'est activée.
-- Prochain lot : faire relire et fusionner la PR de bootstrap vers `dev`, puis créer une branche courte depuis `origin/dev` pour l'authentification.
+- Date : 10/12/2026 — Codex pour Matteo.
+- Branche / PR / commit : `feat/authentication-foundation` ; PR à ouvrir vers `dev` ; commits `3805e2e`, `85fb2cb`, `8ab7d2a` avant documentation finale.
+- Réalisé et commité : fiche membre minimale `PENDING`, compte désactivé lié, inscription atomique et anti-doublon, vérification email, activation par invitation, protection CSRF, emails Mailpit, écrans d'inscription/vérification/activation.
+- Tests (commandes + résultats) : tests Maven sous Java 21 avec PostgreSQL 17 Testcontainers exécutés par groupes et verts ; `npm test` — 8/8 ; `npm run lint` — succès ; `npm run build` — succès.
+- Contrats API / migrations affectés : `POST /api/v1/auth/register`, `/email-verification/confirm`, `/account-activation/confirm`, `GET /csrf` ; migration `V20261210130741__create_members_and_identity_foundation.sql` (horodatage adapté pour éviter une collision avec la PR #4).
+- Points à coordonner : la validation effective par secrétaire et l'émission d'invitations depuis l'administration seront réalisées dans les lots suivants. Aucun rattachement familial automatique n'existe.
+- Prochain lot : connexion par session, lecture du compte courant et rôles de base, puis validation secrétaire du nouveau membre.

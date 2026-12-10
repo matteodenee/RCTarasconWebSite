@@ -89,12 +89,13 @@ L'identifiant de membre transmis dans une URL **ne suffit jamais** à autoriser 
 
 | Méthode | Route | Accès | Rôle / réponse clé |
 |---|---|---|---|
-| `POST` | `/auth/register` | Public | Créer compte limité non validé, email à confirmer ; ne confère **aucun rôle administratif** |
+| `POST` | `/auth/register` | Public | Crée atomiquement un compte limité et sa fiche membre minimale `PENDING` ; réponse uniforme `202 ACCEPTED`, email à confirmer, aucun rattachement automatique ni rôle administratif |
 | `POST` | `/auth/login` | Public | Ouvre session, renvoie profil minimal/roles ou `204` selon implémentation |
 | `POST` | `/auth/logout` | Connecté | Invalide la session |
 | `GET` | `/auth/me` | Connecté | Compte, `memberId`, rôles, accès autorisés ; **pas** de dossier complet |
 | `POST` | `/auth/email-verification/request` | Public ou connecté | Déclenche email sans divulguer si l'adresse existe |
 | `POST` | `/auth/email-verification/confirm` | Public | Consomme jeton à usage unique |
+| `POST` | `/auth/account-activation/confirm` | Public | Active par jeton à usage unique un compte précréé par le club et définit son mot de passe |
 | `POST` | `/auth/password-reset/request` | Public | Réponse uniforme même si adresse inconnue |
 | `POST` | `/auth/password-reset/confirm` | Public | Réinitialise via jeton temporaire à usage unique |
 | `POST` | `/auth/invitations/accept` | Public ou connecté | Accepte invitation sécurisée et rattache le **bon** profil après vérification |
@@ -103,6 +104,29 @@ L'identifiant de membre transmis dans une URL **ne suffit jamais** à autoriser 
 | `PUT` | `/admin/accounts/{accountId}/roles` | Dir / administrateur technique | **À confirmer** : création du rôle directeur réservée à l'administration technique initiale |
 
 **Cas particulier :** l'utilisateur peut demander la récupération d'un identifiant oublié via un parcours encadré par le club. Ne jamais permettre une découverte publique des comptes à partir du nom + date de naissance. Pas de mot de passe par défaut, aucun secret dans Git.
+
+Le contrat actuellement implémenté pour `POST /auth/register` exige `firstName`, `lastName`,
+`birthDate`, `email` et un `password` de 12 à 128 caractères. Un email de compte déjà présent ou
+une fiche membre potentiellement correspondante produisent la même réponse publique que la création
+acceptée. Dans le second cas, aucun compte ni nouvelle fiche n'est créé et aucun rattachement n'est
+effectué ; le secrétariat doit vérifier la situation. La confirmation d'email active le compte, mais
+la fiche `PENDING` reste à valider avant tout accès adhérent sensible.
+
+L'inscription écrit l'événement `identity.email-verification.requested` dans l'outbox au sein
+de la même transaction. Son payload contient seulement `tokenId` : le jeton brut n'est jamais
+persisté. Le worker reconstruit le lien signé avec `AUTH_TOKEN_SECRET` (secret requis en production,
+à conserver stable pendant la validité des liens), puis envoie l'email après commit. Les liens
+portent le jeton dans le fragment `#token=`, effacé par le navigateur avant confirmation ; la
+politique de référent est `no-referrer`. La consommation est verrouillée en base et à usage unique.
+Les erreurs d'envoi ne conservent que leur classe, jamais le contenu SMTP. Les tentatives sont
+espacées exponentiellement, limitées à huit ; un échec final reste visible dans l'outbox.
+SMTP ne garantit pas l'exactement-une-fois après une interruption survenue entre l'envoi et son
+acquittement en base : un renvoi éventuel contient le même lien à usage unique.
+
+La limitation de l'inscription est locale à chaque instance (cinq requêtes par minute et IP par
+défaut, configurable). Un déploiement multi-instance doit compléter ce contrôle au proxy de
+confiance. La connexion, les rôles, la validation secrétaire et l'émission administrative des
+invitations ne sont pas encore implémentés ; les accès sensibles restent fermés par défaut.
 
 ## 4. Membres, familles, invitations et imports — propriétaire : `members`
 

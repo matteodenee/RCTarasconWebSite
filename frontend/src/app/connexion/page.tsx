@@ -13,10 +13,11 @@ export default function SignInPage() {
         <p className="eyebrow">Espace membre</p>
         <h1>Connexion prochainement disponible</h1>
         <p>
-          Le socle sécurisé de l’espace membre est en préparation. Aucun compte n’est encore
-          actif sur cette version.
+          La connexion sera disponible dans le prochain incrément. Vous pouvez déjà créer votre
+          compte et vérifier votre adresse email.
         </p>
-        <Link className="button button-primary" href="/">Retour à l’accueil</Link>
+        <Link className="button button-primary" href="/inscription">Créer mon compte</Link>
+        <p className="auth-secondary"><Link href="/">Retour à l’accueil</Link></p>
       </section>
     </main>
   );
