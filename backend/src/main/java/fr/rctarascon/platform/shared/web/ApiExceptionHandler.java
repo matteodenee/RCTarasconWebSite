@@ -9,19 +9,24 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
     private static final URI INVALID_REQUEST_TYPE = URI.create("urn:rctarascon:problem:invalid-request");
+    private static final URI RESOURCE_NOT_FOUND_TYPE = URI.create("urn:rctarascon:problem:resource-not-found");
     private static final URI BUSINESS_CONFLICT_TYPE = URI.create("urn:rctarascon:problem:business-conflict");
 
     @ExceptionHandler({
         MethodArgumentNotValidException.class,
         ConstraintViolationException.class,
-        HttpMessageNotReadableException.class
+        HttpMessageNotReadableException.class,
+        MethodArgumentTypeMismatchException.class,
+        MissingServletRequestParameterException.class
     })
     ResponseEntity<ApiProblem> handleInvalidRequest(Exception exception, HttpServletRequest request) {
         return problem(
@@ -29,6 +34,30 @@ public class ApiExceptionHandler {
                 INVALID_REQUEST_TYPE,
                 "Invalid request",
                 "The request contains invalid or unreadable data.",
+                request);
+    }
+
+    @ExceptionHandler(InvalidRequestException.class)
+    ResponseEntity<ApiProblem> handleInvalidDomainRequest(
+            InvalidRequestException exception,
+            HttpServletRequest request) {
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                INVALID_REQUEST_TYPE,
+                "Invalid request",
+                exception.getMessage(),
+                request);
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    ResponseEntity<ApiProblem> handleResourceNotFound(
+            ResourceNotFoundException exception,
+            HttpServletRequest request) {
+        return problem(
+                HttpStatus.NOT_FOUND,
+                RESOURCE_NOT_FOUND_TYPE,
+                "Resource not found",
+                exception.getMessage(),
                 request);
     }
 
