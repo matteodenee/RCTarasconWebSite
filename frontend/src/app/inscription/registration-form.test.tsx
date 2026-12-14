@@ -6,6 +6,19 @@ import { RegistrationForm } from "./registration-form";
 describe("public registration form", () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it("places password confirmation after the password and explains mismatches locally", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    const { container } = render(<RegistrationForm />);
+    expect(Array.from(container.querySelectorAll("input")).map(input => input.name)).toEqual([
+      "firstName", "lastName", "birthDate", "email", "password", "passwordConfirmation",
+    ]);
+    fireEvent.change(screen.getByLabelText(/^Mot de passe/), { target: { value: "Strong-passphrase-2026" } });
+    fireEvent.change(screen.getByLabelText(/^Confirmer/), { target: { value: "Different-passphrase-2026" } });
+    fireEvent.submit(container.querySelector("form")!);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/mots de passe ne correspondent pas/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("submits the minimal member details with a CSRF token and shows a generic receipt", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response(JSON.stringify({

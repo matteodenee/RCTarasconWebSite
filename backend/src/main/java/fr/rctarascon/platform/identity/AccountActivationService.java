@@ -34,6 +34,7 @@ public class AccountActivationService {
         var now = clock.instant();
         var token = tokens.findForUpdateByTokenHashAndPurpose(tokenHasher.hash(rawToken), PURPOSE)
                 .filter(candidate -> !candidate.isConsumed())
+                .filter(candidate -> candidate.accountId() != null)
                 .filter(candidate -> candidate.expiresAt().isAfter(now))
                 .orElseThrow(InvalidAuthTokenException::new);
         var account = accounts.findById(token.accountId()).orElseThrow(InvalidAuthTokenException::new);

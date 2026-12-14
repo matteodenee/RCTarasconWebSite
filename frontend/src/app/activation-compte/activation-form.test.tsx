@@ -7,6 +7,19 @@ import { ActivationForm } from "./activation-form";
 describe("invited account activation", () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it("reports a password mismatch without rejecting the invitation", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    window.history.replaceState({}, "", "/activation-compte#token=invitation-token");
+    const { container } = render(<ActivationForm />);
+    await waitFor(() => expect(screen.getByRole("button")).toBeEnabled());
+    fireEvent.change(screen.getByLabelText(/^Nouveau/), { target: { value: "Strong-passphrase-2026" } });
+    fireEvent.change(screen.getByLabelText(/^Confirmer/), { target: { value: "Different-passphrase-2026" } });
+    fireEvent.submit(container.querySelector("form")!);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/mots de passe ne correspondent pas/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("button")).toBeEnabled();
+  });
+
   it("lets the invited person choose a password", async () => {
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response(JSON.stringify({

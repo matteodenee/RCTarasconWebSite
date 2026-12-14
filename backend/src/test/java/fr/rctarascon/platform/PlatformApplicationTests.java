@@ -4,6 +4,10 @@ import fr.rctarascon.platform.identity.PublicRegistrationService;
 import fr.rctarascon.platform.identity.EmailVerificationService;
 import fr.rctarascon.platform.identity.AccountActivationService;
 import fr.rctarascon.platform.members.api.MemberRegistration;
+import fr.rctarascon.platform.organization.internal.infrastructure.ClubFunctionRepository;
+import fr.rctarascon.platform.organization.internal.infrastructure.SeasonRepository;
+import fr.rctarascon.platform.organization.internal.infrastructure.SeasonTeamRepository;
+import fr.rctarascon.platform.organization.internal.infrastructure.TeamRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -32,6 +36,17 @@ class PlatformApplicationTests {
 
     @MockitoBean
     private AccountActivationService accountActivationService;
+    @MockitoBean
+    private SeasonRepository seasonRepository;
+
+    @MockitoBean
+    private TeamRepository teamRepository;
+
+    @MockitoBean
+    private SeasonTeamRepository seasonTeamRepository;
+
+    @MockitoBean
+    private ClubFunctionRepository clubFunctionRepository;
 
     @Test
     void applicationContextStartsWithoutExternalInfrastructure() {

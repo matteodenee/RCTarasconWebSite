@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 
 import { postAuth } from "../../lib/auth-api";
 
-type ActivationState = "idle" | "submitting" | "activated" | "error";
+type ActivationState = "idle" | "submitting" | "activated" | "error" | "password-mismatch";
 
 export function ActivationForm() {
   const [state, setState] = useState<ActivationState>("idle");
@@ -30,7 +30,7 @@ export function ActivationForm() {
     setState("submitting");
     const data = new FormData(event.currentTarget);
     if (data.get("password") !== data.get("passwordConfirmation")) {
-      setState("error");
+      setState("password-mismatch");
       return;
     }
     try {
@@ -85,6 +85,9 @@ export function ActivationForm() {
         <p className="form-feedback error" role="alert">
           Ce lien d’invitation est incomplet, expiré ou a déjà été utilisé.
         </p>
+      ) : null}
+      {state === "password-mismatch" ? (
+        <p className="form-feedback error" role="alert">Les deux mots de passe ne correspondent pas.</p>
       ) : null}
       <button className="button button-primary" disabled={!token || state === "submitting"} type="submit">
         {state === "submitting" ? "Activation…" : "Activer mon compte"}

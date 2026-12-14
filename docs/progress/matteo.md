@@ -5,20 +5,22 @@
 ## État actuel
 
 - Branche active : `feat/authentication-foundation`, issue de `origin/dev` (`c2fa0d9`, intégration squash de la PR #3).
-- Dernier SHA de code vérifié : `275fefa` (correctifs outbox/sécurité/React), poussé sur origin ; le commit de suivi suivant ne change que ce checkpoint.
+- Dernier SHA publié avant correctifs : `85ca717` ; nouveau code vérifié dans ce commit, avec intégration de `origin/dev` (`14307b4`).
 - PR : [#5](https://github.com/matteodenee/RCTarasconWebSite/pull/5) ouverte vers `dev` ; la PR #3 de bootstrap est intégrée.
 - Lot : première verticale d'authentification — inscription publique, vérification email et activation d'un compte précréé.
 - Réalisé : modèle `member` unique, FK obligatoire unique, inscription atomique avec outbox persistante, aucune association automatique ; jetons hachés consommés sous verrou, liens en fragment effacé, CSRF, limitation inscription, interfaces non indexables. Reprises SMTP bornées à huit, erreurs sans données privées ; tests React StrictMode.
 - Vérification du 10/12/2026 : `mvn -q test` dans `maven:3.9.12-eclipse-temurin-21`, socket Docker pour PostgreSQL 17 Testcontainers — 27 tests, zéro échec/erreur/ignoré. Dans `node:24.11.1-bookworm-slim` : `npm test` — 8/8 ; `npm run lint` et `npm run build` — succès. `docker compose --env-file .env.example config --quiet` et `git diff --check` — succès.
-- Statut : en revue, branche publiée ; aucune fusion autonome.
+- Statut : correctifs de revue vérifiés, nouvelle revue attendue ; aucune fusion vers `dev`/`main`.
 - Limites : connexion, sessions, rôles, validation secrétaire et émission administrative des invitations restent à développer. Seule la consommation d'une invitation précréée est opérationnelle/testée ; ne pas annoncer un parcours administratif complet. Tous les accès sensibles restent fermés par défaut. SMTP reste au moins une fois en cas de crash après envoi.
-- Contrôle du 14/12/2026 : PR #5 inchangée (`8f61a34`), CI backend/frontend/compose verte, aucun retour de revue. Validation croisée attendue avant intégration.
-- Revue PR Théo #4 : corrections du SHA `dcf4b829c5de9996218abaaa9f3c47e0de5893df` examinées depuis `a98d66c` ; retours `4873250621`, `4873250628`, `4873250638` traités. CI backend/frontend/compose verte. Approbation assistée par IA publiée le 14/12, revue `6327223946`. La relance locale complète a été interrompue : aucun succès local complet revendiqué. Aucun changement sur la branche de Théo, aucune fusion.
-- Prochaine action : revue humaine/croisée et intégration des PR #4/#5 avant le prochain lot dépendant, sur une branche courte depuis `origin/dev`. Puis connexion par session, `/auth/me`, déconnexion et rôles ; principal identity compatible `AuthenticatedAccount`, accès membre sensible interdit tant que `PENDING`, puis émission sécurisée d'invitations. Ne pas répéter la revue #4 sur le même SHA.
+- Correctifs du 14/12, revue Théo `PRR_kwDOWBxUFc8AAAABeS-Lwg` : ordre des champs, messages de confirmation distincts, suppression de `shared -> identity`, neutralité du suivi, jetons sans compte refusés en 400, email insensible à la casse, aucun envoi de lien expiré. Flux cookie/jeton CSRF testé sans interférence des helpers Spring. Conflits avec `dev` résolus en préservant les contrats de Théo.
+- Vérification complète du 14/12 : `mvn -q test` sous Docker Java 21/PostgreSQL 17 — 46 tests sans échec, erreur ni test ignoré ; Node 24 : `npm test` — 10 tests, `npm run lint` et `npm run build` réussis. Compose et `git diff --check` réussis. Reproductions rouges observées avant corrections. Worker email désactivé seulement dans les tests organization ; couverture outbox conservée.
+- Recommandations : en-têtes proxy déjà activés par `server.forward-headers-strategy: framework` ; proxy de confiance impératif. Normalisation sans accents différée au lot membres : migration des clés stockées et analyse des faux rapprochements nécessaires, aucun rattachement automatique.
+- Revue PR Théo #4 : corrections du SHA `dcf4b829c5de9996218abaaa9f3c47e0de5893df` examinées depuis `a98d66c` ; retours `4873250621`, `4873250628`, `4873250638` traités. CI backend/frontend/compose verte. Approbation publiée le 14/12, revue `6327223946`. La relance locale complète a été interrompue : aucun succès local complet revendiqué. PR désormais intégrée par son responsable dans `dev` (`14307b4`).
+- Prochaine action : contrôler CI et nouveaux retours de la PR #5, puis attendre son intégration humaine avant connexion/session, `/auth/me`, déconnexion et rôles sur une branche depuis `origin/dev`. Principal compatible `AuthenticatedAccount`, accès sensible interdit tant que `PENDING`, puis émission sécurisée d'invitations.
 
 ## Dernier bilan
 
-- Date : 10/12/2026 — Codex pour Matteo.
+- Date : 10/12/2026 — suivi Matteo.
 - Branche / PR / commit : `feat/authentication-foundation` ; PR à ouvrir vers `dev` ; commits `3805e2e`, `85fb2cb`, `8ab7d2a` avant documentation finale.
 - Réalisé et commité : fiche membre minimale `PENDING`, compte désactivé lié, inscription atomique et anti-doublon, vérification email, activation par invitation, protection CSRF, emails Mailpit, écrans d'inscription/vérification/activation.
 - Tests (commandes + résultats) : tests Maven sous Java 21 avec PostgreSQL 17 Testcontainers exécutés par groupes et verts ; `npm test` — 8/8 ; `npm run lint` — succès ; `npm run build` — succès.

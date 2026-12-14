@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 
 import { AuthApiError, postAuth } from "../../lib/auth-api";
 
-type SubmissionState = "idle" | "submitting" | "accepted" | "error";
+type SubmissionState = "idle" | "submitting" | "accepted" | "error" | "password-mismatch";
 
 export function RegistrationForm() {
   const [state, setState] = useState<SubmissionState>("idle");
@@ -14,7 +14,7 @@ export function RegistrationForm() {
     setState("submitting");
     const data = new FormData(event.currentTarget);
     if (data.get("password") !== data.get("passwordConfirmation")) {
-      setState("error");
+      setState("password-mismatch");
       return;
     }
     try {
@@ -64,17 +64,6 @@ export function RegistrationForm() {
         <input name="birthDate" type="date" autoComplete="bday" required />
       </label>
       <label>
-        <span>Confirmer le mot de passe</span>
-        <input
-          name="passwordConfirmation"
-          type="password"
-          autoComplete="new-password"
-          minLength={12}
-          maxLength={128}
-          required
-        />
-      </label>
-      <label>
         <span>Adresse email</span>
         <input name="email" type="email" autoComplete="email" maxLength={255} required />
       </label>
@@ -90,6 +79,14 @@ export function RegistrationForm() {
         />
         <small>12 caractères minimum. N’utilisez pas un mot de passe déjà employé ailleurs.</small>
       </label>
+      <label>
+        <span>Confirmer le mot de passe</span>
+        <input name="passwordConfirmation" type="password" autoComplete="new-password"
+          minLength={12} maxLength={128} required />
+      </label>
+      {state === "password-mismatch" ? (
+        <p className="form-feedback error" role="alert">Les deux mots de passe ne correspondent pas.</p>
+      ) : null}
       {state === "error" ? (
         <p className="form-feedback error" role="alert">
           La demande n’a pas pu être envoyée. Vérifiez les informations puis réessayez.

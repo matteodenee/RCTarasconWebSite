@@ -101,6 +101,16 @@ class OutboxEmailDeliveryIntegrationTests {
     }
 
     @Test
+    void expiredVerificationLinkIsNeverSent() {
+        registration.register(new RegisterAccountCommand(
+                "Alice", "Martin", LocalDate.of(1987, 4, 12),
+                "parent@example.org", "Strong-passphrase-2026"));
+        jdbc.update("UPDATE auth_token SET expires_at = now() - interval '1 second'");
+        delivery.deliverNext();
+        assertThat(mailSender.messages).isEmpty();
+    }
+
+    @Test
     void deliveryStopsAfterEightFailedAttempts() {
         registration.register(new RegisterAccountCommand(
                 "Alice", "Martin", LocalDate.of(1987, 4, 12),

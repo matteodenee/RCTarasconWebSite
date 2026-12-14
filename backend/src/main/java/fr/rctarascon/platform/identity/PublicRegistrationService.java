@@ -56,7 +56,7 @@ public class PublicRegistrationService {
         var email = normalizeEmail(command.email());
         lockEmail(email);
 
-        if (accounts.existsByEmail(email)) {
+        if (accounts.existsByEmailIgnoreCase(email)) {
             return RegistrationReceipt.accepted();
         }
 

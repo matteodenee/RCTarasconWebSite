@@ -59,6 +59,52 @@ class PublicRegistrationApiIntegrationTests {
     private PasswordEncoder passwordEncoder;
 
     @Autowired
+    private tools.jackson.databind.ObjectMapper objectMapper;
+
+    @Test
+    @org.springframework.test.annotation.DirtiesContext(methodMode = org.springframework.test.annotation.DirtiesContext.MethodMode.BEFORE_METHOD)
+    void browserCsrfCookieAndResponseTokenPermitRegistration() throws Exception {
+        var response = mockMvc.perform(get("/api/v1/auth/csrf")).andReturn().getResponse();
+        var payload = objectMapper.readTree(response.getContentAsString());
+        var cookie = response.getCookie("XSRF-TOKEN");
+        assertThat(cookie).isNotNull();
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .cookie(cookie)
+                        .header(payload.get("headerName").asText(), payload.get("token").asText())
+                        .contentType(MediaType.APPLICATION_JSON).content(validRegistrationJson()))
+                .andExpect(status().isAccepted());
+    }
+
+    @Test
+    void uppercaseExistingAccountEmailStillReturnsAcceptedWithoutCreatingAMember() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(validRegistrationJson()))
+                .andExpect(status().isAccepted());
+        jdbc.update("UPDATE user_account SET email = 'PARENT@EXAMPLE.ORG'");
+        jdbc.update("UPDATE member SET email = 'contact@example.org'");
+        mockMvc.perform(post("/api/v1/auth/register").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validRegistrationJson().replace("Alice", "Other").replace("Martin", "Person")))
+                .andExpect(status().isAccepted());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM member", Long.class)).isEqualTo(1);
+    }
+
+    @Test
+    void accountlessTokensReturnBadRequestForBothPurposes() throws Exception {
+        for (var purpose : java.util.List.of("EMAIL_VERIFICATION", "ACCOUNT_ACTIVATION")) {
+            var rawToken = "accountless-" + purpose;
+            jdbc.update("INSERT INTO auth_token (id, account_id, purpose, token_hash, expires_at, created_at) "
+                            + "VALUES (?, NULL, ?, ?, now() + interval '1 hour', now())",
+                    UUID.randomUUID(), purpose, tokenHasher.hash(rawToken));
+            var route = purpose.equals("EMAIL_VERIFICATION") ? "email-verification" : "account-activation";
+            mockMvc.perform(post("/api/v1/auth/" + route + "/confirm").with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"token\":\"" + rawToken + "\",\"password\":\"Strong-passphrase-2026\"}"))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Autowired
     private EmailVerificationService emailVerificationService;
 
     @BeforeEach
