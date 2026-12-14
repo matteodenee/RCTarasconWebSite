@@ -1,6 +1,10 @@
 server:
   shutdown: graceful
 
+app:
+  auth:
+    token-secret: ${AUTH_TOKEN_SECRET}
+
 springdoc:
   api-docs:
     enabled: false

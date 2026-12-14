@@ -32,7 +32,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.notifications.delivery-enabled=false")
 @AutoConfigureMockMvc
 @Testcontainers
 class OrganizationSecurityApiTests {

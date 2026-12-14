@@ -12,6 +12,24 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    properties:
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+
+app:
+  frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:8088}
+  auth:
+    token-secret: ${AUTH_TOKEN_SECRET:local-development-token-secret-change-me}
+    registration-requests-per-minute: ${REGISTRATION_REQUESTS_PER_MINUTE:5}
+  notifications:
+    delivery-enabled: ${NOTIFICATION_DELIVERY_ENABLED:true}
+    delivery-delay-ms: ${NOTIFICATION_DELIVERY_DELAY_MS:1000}
+  mail:
+    from: ${MAIL_FROM:no-reply@rctarascon.local}
 
 server:
   port: ${BACKEND_PORT:8080}
