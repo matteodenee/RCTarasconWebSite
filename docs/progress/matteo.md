@@ -9,7 +9,8 @@
 - Implémenté : email vérifié requis, rotation session/CSRF, cookies sécurisés, rôle USER uniquement pour ACTIVE/VERIFIED, état relu par requête, désactivation révoquant la session, limitation login et formulaire avec reprise de session. Aucun rôle administratif ni rattachement automatique.
 - Vérifications finales du 14/12 : `mvn -q test` sous Docker Java 21/PostgreSQL 17 — 52 tests, aucun échec/erreur/ignoré ; Node 24 : `npm test` — 13 tests, lint et build réussis. Échecs rouges constatés sur connexion, limitation et reprise de session avant code. Compose et diff check valides. Chromium local : labels, clavier et absence de débordement à 375/1280 px contrôlés ; pas de conformité RGAA globale revendiquée.
 - Relecture locale effectuée sans agent supplémentaire ; revue croisée humaine attendue. Aucune migration ni dépendance ajoutée. Limites explicites : rôle USER dérivé du statut, aucun compte administratif réel opérationnel dans ce lot ; sessions et limitation locales à une instance.
-- Prochaine action : publier la PR vers dev puis traiter ses retours. Attribution administrative des rôles, validation secrétaire et émission d'invitations restent des lots distincts après intégration.
+- Publication : code `c55779a` poussé, PR [#6](https://github.com/matteodenee/RCTarasconWebSite/pull/6) ouverte vers `dev`. Statut : en revue ; CI à contrôler au prochain lancement, sans attente active. Ce commit ne modifie que le suivi.
+- Prochaine action : traiter les nouveaux retours de la PR #6, puis les nouvelles revues Théo. Après intégration humaine, attribution administrative des rôles, validation secrétaire et émission d'invitations restent des lots distincts. Aucune intervention requise pour poursuivre la supervision.
 
 ### Checkpoint précédent — inscription intégrée
 
