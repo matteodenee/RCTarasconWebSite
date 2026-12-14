@@ -76,4 +76,8 @@ class MemberEntity {
     UUID id() {
         return id;
     }
+
+    fr.rctarascon.platform.members.api.MemberAccess.State accessState() {
+        return new fr.rctarascon.platform.members.api.MemberAccess.State(status, validationStatus);
+    }
 }

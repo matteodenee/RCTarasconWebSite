@@ -1,0 +1,136 @@
+package fr.rctarascon.platform.identity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+@SpringBootTest(properties = {"app.notifications.delivery-enabled=false", "app.auth.registration-requests-per-minute=100"})
+@AutoConfigureMockMvc
+@Testcontainers
+class SessionAuthenticationTests {
+    @Container static final PostgreSQLContainer DB = new PostgreSQLContainer("postgres:17-alpine");
+    @DynamicPropertySource static void properties(DynamicPropertyRegistry r) {
+        r.add("spring.datasource.url", DB::getJdbcUrl);
+        r.add("spring.datasource.username", DB::getUsername);
+        r.add("spring.datasource.password", DB::getPassword);
+    }
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired PasswordEncoder encoder;
+    @Autowired tools.jackson.databind.ObjectMapper json;
+
+    @Test
+    @org.springframework.test.annotation.DirtiesContext(methodMode = org.springframework.test.annotation.DirtiesContext.MethodMode.BEFORE_METHOD)
+    void browserCookieCsrfFlowCreatesAndClosesSession() throws Exception {
+        var csrfResponse = mvc.perform(get("/api/v1/auth/csrf")).andReturn().getResponse();
+        var token = json.readTree(csrfResponse.getContentAsString());
+        var result = mvc.perform(post("/api/v1/auth/login")
+            .cookie(csrfResponse.getCookie("XSRF-TOKEN"))
+            .header(token.get("headerName").asText(), token.get("token").asText())
+            .contentType(MediaType.APPLICATION_JSON).content(credentials()))
+            .andExpect(status().isNoContent()).andReturn();
+        var session = (MockHttpSession) result.getRequest().getSession(false);
+        assertThat(session).isNotNull();
+        mvc.perform(get("/api/v1/auth/me").session(session)).andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
+        var next = mvc.perform(get("/api/v1/auth/csrf").session(session)).andReturn().getResponse();
+        var nextToken = json.readTree(next.getContentAsString());
+        mvc.perform(post("/api/v1/auth/logout").session(session).cookie(next.getCookie("XSRF-TOKEN"))
+            .header(nextToken.get("headerName").asText(), nextToken.get("token").asText()))
+            .andExpect(status().isNoContent());
+        assertThat(session.isInvalid()).isTrue();
+    }
+
+    @BeforeEach void fixture() {
+        jdbc.update("DELETE FROM auth_token");
+        jdbc.update("DELETE FROM user_account");
+        jdbc.update("DELETE FROM member");
+        var member = UUID.randomUUID();
+        jdbc.update("""
+            INSERT INTO member VALUES (?, 'Alice', 'Martin', 'alice', 'martin', '1987-04-12',
+            'alice@example.org', 'ACTIVE', 'PENDING', 'SELF_SIGNUP', now(), now())
+            """, member);
+        jdbc.update("""
+            INSERT INTO user_account (id, member_id, email, password_hash, email_verified_at, enabled, created_at)
+            VALUES (?, ?, 'alice@example.org', ?, now(), true, now())
+            """, UUID.randomUUID(), member, encoder.encode("Strong-passphrase-2026"));
+    }
+
+    @Test void pendingAccountCanSeeOnlyItsMinimalAccountAndLogout() throws Exception {
+        var before = new MockHttpSession();
+        var oldId = before.getId();
+        var session = login(before);
+        assertThat(session.getId()).isNotEqualTo(oldId);
+        mvc.perform(get("/api/v1/auth/me").session(session)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value("alice@example.org"))
+            .andExpect(jsonPath("$.memberId").isNotEmpty())
+            .andExpect(jsonPath("$.validationStatus").value("PENDING"))
+            .andExpect(jsonPath("$.roles").isEmpty())
+            .andExpect(jsonPath("$.passwordHash").doesNotExist());
+        mvc.perform(get("/api/v1/seasons").session(session)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/auth/logout").session(session).with(csrf())).andExpect(status().isNoContent());
+        assertThat(session.isInvalid()).isTrue();
+        mvc.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test void permissionsRefreshAfterValidationAndAccountDisable() throws Exception {
+        var session = login(new MockHttpSession());
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        mvc.perform(get("/api/v1/seasons").session(session)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/auth/me").session(session)).andExpect(jsonPath("$.roles[0]").value("USER"));
+        mvc.perform(post("/api/v1/teams").session(session).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Test\"}"))
+            .andExpect(status().isForbidden());
+        jdbc.update("UPDATE user_account SET enabled=false");
+        mvc.perform(get("/api/v1/auth/me").session(session)).andExpect(status().isUnauthorized());
+        assertThat(session.isInvalid()).isTrue();
+    }
+
+    @Test void invalidCredentialsAndUnverifiedEmailNeverOpenASession() throws Exception {
+        mvc.perform(post("/api/v1/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"email\":\"alice@example.org\",\"password\":\"wrong\"}"))
+            .andExpect(status().isUnauthorized());
+        jdbc.update("UPDATE user_account SET email_verified_at=NULL");
+        mvc.perform(post("/api/v1/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(credentials())).andExpect(status().isUnauthorized());
+    }
+
+    @Test void loginAndLogoutRequireCsrf() throws Exception {
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(credentials()))
+            .andExpect(status().isForbidden());
+        var session = login(new MockHttpSession());
+        mvc.perform(post("/api/v1/auth/logout").session(session)).andExpect(status().isForbidden());
+    }
+
+    private MockHttpSession login(MockHttpSession session) throws Exception {
+        return (MockHttpSession) mvc.perform(post("/api/v1/auth/login").session(session).with(csrf())
+            .with(request -> {
+                request.setRequestedSessionId(session.getId());
+                request.setRequestedSessionIdValid(true);
+                return request;
+            })
+            .contentType(MediaType.APPLICATION_JSON).content(credentials()))
+            .andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
+    }
+    private String credentials() {
+        return "{\"email\":\"ALICE@example.org\",\"password\":\"Strong-passphrase-2026\"}";
+    }
+}

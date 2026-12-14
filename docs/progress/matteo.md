@@ -4,6 +4,15 @@
 
 ## État actuel
 
+- Reprise du 14/12 après fusion humaine de la PR #5 : tête revue `828821f`, CI 3/3 verte, intégration `3fdae0c` dans `origin/dev`.
+- Lot courant : connexion/session, compte minimal `/auth/me`, déconnexion ; branche `feat/authentication-sessions` depuis `3fdae0c`, worktree `project-bootstrap` réutilisé proprement. Aucune fusion autonome.
+- Implémenté : email vérifié requis, rotation session/CSRF, cookies sécurisés, rôle USER uniquement pour ACTIVE/VERIFIED, état relu par requête, désactivation révoquant la session, limitation login et formulaire avec reprise de session. Aucun rôle administratif ni rattachement automatique.
+- Vérifications finales du 14/12 : `mvn -q test` sous Docker Java 21/PostgreSQL 17 — 52 tests, aucun échec/erreur/ignoré ; Node 24 : `npm test` — 13 tests, lint et build réussis. Échecs rouges constatés sur connexion, limitation et reprise de session avant code. Compose et diff check valides. Chromium local : labels, clavier et absence de débordement à 375/1280 px contrôlés ; pas de conformité RGAA globale revendiquée.
+- Relecture locale effectuée sans agent supplémentaire ; revue croisée humaine attendue. Aucune migration ni dépendance ajoutée. Limites explicites : rôle USER dérivé du statut, aucun compte administratif réel opérationnel dans ce lot ; sessions et limitation locales à une instance.
+- Prochaine action : publier la PR vers dev puis traiter ses retours. Attribution administrative des rôles, validation secrétaire et émission d'invitations restent des lots distincts après intégration.
+
+### Checkpoint précédent — inscription intégrée
+
 - Branche active : `feat/authentication-foundation`, issue de `origin/dev` (`c2fa0d9`, intégration squash de la PR #3).
 - Dernier SHA publié avant correctifs : `85ca717` ; nouveau code vérifié dans ce commit, avec intégration de `origin/dev` (`14307b4`).
 - PR : [#5](https://github.com/matteodenee/RCTarasconWebSite/pull/5) ouverte vers `dev` ; la PR #3 de bootstrap est intégrée.

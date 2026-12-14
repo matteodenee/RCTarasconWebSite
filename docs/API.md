@@ -90,7 +90,7 @@ L'identifiant de membre transmis dans une URL **ne suffit jamais** à autoriser 
 | Méthode | Route | Accès | Rôle / réponse clé |
 |---|---|---|---|
 | `POST` | `/auth/register` | Public | Crée atomiquement un compte limité et sa fiche membre minimale `PENDING` ; réponse uniforme `202 ACCEPTED`, email à confirmer, aucun rattachement automatique ni rôle administratif |
-| `POST` | `/auth/login` | Public | Ouvre session, renvoie profil minimal/roles ou `204` selon implémentation |
+| `POST` | `/auth/login` | Public + CSRF | Email/mot de passe JSON ; email vérifié et compte activé requis ; `204` avec session, sinon `401` uniforme |
 | `POST` | `/auth/logout` | Connecté | Invalide la session |
 | `GET` | `/auth/me` | Connecté | Compte, `memberId`, rôles, accès autorisés ; **pas** de dossier complet |
 | `POST` | `/auth/email-verification/request` | Public ou connecté | Déclenche email sans divulguer si l'adresse existe |
@@ -104,6 +104,20 @@ L'identifiant de membre transmis dans une URL **ne suffit jamais** à autoriser 
 | `PUT` | `/admin/accounts/{accountId}/roles` | Dir / administrateur technique | **À confirmer** : création du rôle directeur réservée à l'administration technique initiale |
 
 **Cas particulier :** l'utilisateur peut demander la récupération d'un identifiant oublié via un parcours encadré par le club. Ne jamais permettre une découverte publique des comptes à partir du nom + date de naissance. Pas de mot de passe par défaut, aucun secret dans Git.
+
+Connexion implémentée : `GET /auth/me` renvoie uniquement `accountId`, `memberId`,
+`email`, `validationStatus`, `roles`. Un membre `ACTIVE` et `VERIFIED` reçoit le rôle
+de base `USER` ; les autres comptes activés restent sans rôle sensible. L'état est
+relu avant chaque requête authentifiée ; un compte désactivé perd sa session.
+L'attribution persistante des rôles administratifs et la validation secrétaire
+ne sont pas encore implémentées. Aucun rôle n'est accepté depuis le navigateur.
+`POST /auth/logout` avec CSRF invalide la session et retourne `204`.
+La session serveur expire après 30 minutes d'inactivité ; cookie HttpOnly,
+SameSite=Lax et Secure sous le profil `prod`. Aucun token de session en localStorage.
+Le CSRF est renouvelé à la connexion ; récupérer `/auth/csrf` avant chaque mutation.
+Connexion et inscription sont limitées chacune à cinq requêtes/minute/IP par instance,
+configurables avec le paramètre existant `app.auth.registration-requests-per-minute`.
+Cette limite locale exige un proxy de confiance et n'est pas une protection distribuée.
 
 Le contrat actuellement implémenté pour `POST /auth/register` exige `firstName`, `lastName`,
 `birthDate`, `email` et un `password` de 12 à 128 caractères. Un email de compte déjà présent ou
