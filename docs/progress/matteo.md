@@ -12,7 +12,9 @@
 - Vérification du 10/12/2026 : `mvn -q test` dans `maven:3.9.12-eclipse-temurin-21`, socket Docker pour PostgreSQL 17 Testcontainers — 27 tests, zéro échec/erreur/ignoré. Dans `node:24.11.1-bookworm-slim` : `npm test` — 8/8 ; `npm run lint` et `npm run build` — succès. `docker compose --env-file .env.example config --quiet` et `git diff --check` — succès.
 - Statut : en revue, branche publiée ; aucune fusion autonome.
 - Limites : connexion, sessions, rôles, validation secrétaire et émission administrative des invitations restent à développer. Seule la consommation d'une invitation précréée est opérationnelle/testée ; ne pas annoncer un parcours administratif complet. Tous les accès sensibles restent fermés par défaut. SMTP reste au moins une fois en cas de crash après envoi.
-- Prochaine action : contrôler la CI de la PR #5 sans polling ; traiter les retours, puis connexion/rôles et émission sécurisée d'invitations. PR Théo #4 : nouveau SHA observé `dcf4b829c5de9996218abaaa9f3c47e0de5893df`, non revu ici ; une autre conversation de revue existe, ne pas dupliquer ses publications.
+- Contrôle du 14/12/2026 : PR #5 inchangée (`8f61a34`), CI backend/frontend/compose verte, aucun retour de revue. Validation croisée attendue avant intégration.
+- Revue PR Théo #4 : corrections du SHA `dcf4b829c5de9996218abaaa9f3c47e0de5893df` examinées depuis `a98d66c` ; retours `4873250621`, `4873250628`, `4873250638` traités. CI backend/frontend/compose verte. Approbation assistée par IA publiée le 14/12, revue `6327223946`. La relance locale complète a été interrompue : aucun succès local complet revendiqué. Aucun changement sur la branche de Théo, aucune fusion.
+- Prochaine action : revue humaine/croisée et intégration des PR #4/#5 avant le prochain lot dépendant, sur une branche courte depuis `origin/dev`. Puis connexion par session, `/auth/me`, déconnexion et rôles ; principal identity compatible `AuthenticatedAccount`, accès membre sensible interdit tant que `PENDING`, puis émission sécurisée d'invitations. Ne pas répéter la revue #4 sur le même SHA.
 
 ## Dernier bilan
 
