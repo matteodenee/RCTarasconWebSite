@@ -18,7 +18,6 @@ export default function SignInPage() {
           par le secrétariat avant tout accès aux fonctionnalités sensibles.
         </p>
         <LoginPanel />
-        <Link className="button button-primary" href="/inscription">Créer mon compte</Link>
         <p className="auth-secondary"><Link href="/">Retour à l’accueil</Link></p>
       </section>
     </main>

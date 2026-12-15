@@ -37,6 +37,12 @@ class SessionAuthenticationTests {
     @Autowired PasswordEncoder encoder;
     @Autowired tools.jackson.databind.ObjectMapper json;
 
+    @Test void foreignAuthenticatedPrincipalCannotReturnAnEmptyAccount() throws Exception {
+        mvc.perform(get("/api/v1/auth/me")
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("foreign")))
+            .andExpect(status().isUnauthorized());
+    }
+
     @Test
     @org.springframework.test.annotation.DirtiesContext(methodMode = org.springframework.test.annotation.DirtiesContext.MethodMode.BEFORE_METHOD)
     void browserCookieCsrfFlowCreatesAndClosesSession() throws Exception {

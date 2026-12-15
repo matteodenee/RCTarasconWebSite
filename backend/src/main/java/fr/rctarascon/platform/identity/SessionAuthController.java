@@ -45,8 +45,12 @@ class SessionAuthController {
     }
 
     @GetMapping("/me")
-    AccountSessions.Summary me(HttpServletRequest request) {
-        return (AccountSessions.Summary) request.getAttribute(AccountSessionFilter.SUMMARY);
+    ResponseEntity<AccountSessions.Summary> me(HttpServletRequest request) {
+        var summary = request.getAttribute(AccountSessionFilter.SUMMARY);
+        if (!(summary instanceof AccountSessions.Summary account)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(account);
     }
 
     record Credentials(@NotBlank @Email @Size(max = 255) String email,

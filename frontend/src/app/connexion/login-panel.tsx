@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { AuthApiError, postAuth } from "@/lib/auth-api";
 
 type Account = { email: string; validationStatus: string; roles: string[] };
@@ -65,13 +66,13 @@ export function LoginPanel() {
   if (loadingSession) return <p role="status">Vérification de votre session…</p>;
 
   return <div>
-    {error && <p role="alert" id="login-error" className="auth-error">{error}</p>}
+    {error && <div role="alert" id="login-error" className="form-feedback error">{error}</div>}
     {account ? <section aria-label="Mon compte">
       <p role="status">Vous êtes connecté : {account.email}.</p>
       <p>{account.roles.includes("USER")
         ? "Votre profil est validé. Les autres fonctionnalités de votre espace seront disponibles progressivement."
         : "Votre compte reste limité dans l’attente de validation par le secrétariat. Aucun dossier de licencié n’est accessible."}</p>
-      <button className="button button-primary" disabled={busy} onClick={logout}>Se déconnecter</button>
+      <button type="button" className="button button-primary" disabled={busy} onClick={logout}>Se déconnecter</button>
     </section> : <form className="auth-form" onSubmit={login} aria-describedby={error ? "login-error" : undefined}>
       <label htmlFor="login-email">Adresse email</label>
       <input id="login-email" name="email" type="email" autoComplete="username" maxLength={255} required />
@@ -79,5 +80,6 @@ export function LoginPanel() {
       <input id="login-password" name="password" type="password" autoComplete="current-password" maxLength={128} required />
       <button className="button button-primary" disabled={busy} type="submit">{busy ? "Connexion en cours…" : "Se connecter"}</button>
     </form>}
+    {!account && <p className="auth-secondary"><Link href="/inscription">Créer un compte</Link></p>}
   </div>;
 }

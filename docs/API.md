@@ -137,10 +137,9 @@ espacées exponentiellement, limitées à huit ; un échec final reste visible d
 SMTP ne garantit pas l'exactement-une-fois après une interruption survenue entre l'envoi et son
 acquittement en base : un renvoi éventuel contient le même lien à usage unique.
 
-La limitation de l'inscription est locale à chaque instance (cinq requêtes par minute et IP par
-défaut, configurable). Un déploiement multi-instance doit compléter ce contrôle au proxy de
-confiance. La connexion, les rôles, la validation secrétaire et l'émission administrative des
-invitations ne sont pas encore implémentés ; les accès sensibles restent fermés par défaut.
+L'attribution persistante des rôles administratifs, la validation secrétaire et l'émission
+administrative des invitations restent à développer. La connexion et le rôle de base USER
+sont disponibles dans les conditions décrites ci-dessus.
 
 ## 4. Membres, familles, invitations et imports — propriétaire : `members`
 

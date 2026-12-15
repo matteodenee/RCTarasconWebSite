@@ -18,8 +18,10 @@ test("connecte un compte en attente sans afficher de données de licenciés, pui
   fireEvent.change(screen.getByLabelText("Mot de passe"), { target: { value: "Strong-passphrase-2026" } });
   fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
   expect(await screen.findByText(/validation par le secrétariat/i)).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /créer.*compte/i })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Se connecter" })).toBeInTheDocument());
+  expect(screen.getByRole("link", { name: /créer.*compte/i })).toHaveAttribute("href", "/inscription");
 });
 
 test("annonce une erreur de connexion sans révéler l'existence du compte", async () => {

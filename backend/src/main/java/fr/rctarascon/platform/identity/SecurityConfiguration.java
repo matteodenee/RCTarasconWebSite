@@ -40,7 +40,7 @@ class SecurityConfiguration {
                                 "/api/v1/auth/email-verification/confirm",
                                 "/api/v1/auth/account-activation/confirm")
                         .permitAll()
-                        .requestMatchers("/api/v1/auth/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
                         .anyRequest()
                         .hasAnyRole("USER", "SECRETARY", "DIRECTOR"))
                 .httpBasic(basic -> basic.disable())

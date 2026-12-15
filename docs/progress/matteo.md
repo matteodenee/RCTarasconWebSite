@@ -4,13 +4,15 @@
 
 ## État actuel
 
-- Reprise du 14/12 après fusion humaine de la PR #5 : tête revue `828821f`, CI 3/3 verte, intégration `3fdae0c` dans `origin/dev`.
-- Lot courant : connexion/session, compte minimal `/auth/me`, déconnexion ; branche `feat/authentication-sessions` depuis `3fdae0c`, worktree `project-bootstrap` réutilisé proprement. Aucune fusion autonome.
+- PR #5 intégrée le 14/12 : tête revue `828821f`, CI 3/3 verte, intégration `3fdae0c` dans `origin/dev`.
+- Lot courant : connexion/session, compte minimal `/auth/me`, déconnexion ; branche `feat/authentication-sessions` depuis `3fdae0c`, worktree `project-bootstrap`.
 - Implémenté : email vérifié requis, rotation session/CSRF, cookies sécurisés, rôle USER uniquement pour ACTIVE/VERIFIED, état relu par requête, désactivation révoquant la session, limitation login et formulaire avec reprise de session. Aucun rôle administratif ni rattachement automatique.
 - Vérifications finales du 14/12 : `mvn -q test` sous Docker Java 21/PostgreSQL 17 — 52 tests, aucun échec/erreur/ignoré ; Node 24 : `npm test` — 13 tests, lint et build réussis. Échecs rouges constatés sur connexion, limitation et reprise de session avant code. Compose et diff check valides. Chromium local : labels, clavier et absence de débordement à 375/1280 px contrôlés ; pas de conformité RGAA globale revendiquée.
-- Relecture locale effectuée sans agent supplémentaire ; revue croisée humaine attendue. Aucune migration ni dépendance ajoutée. Limites explicites : rôle USER dérivé du statut, aucun compte administratif réel opérationnel dans ce lot ; sessions et limitation locales à une instance.
-- Publication : code `c55779a` poussé, PR [#6](https://github.com/matteodenee/RCTarasconWebSite/pull/6) ouverte vers `dev`. Statut : en revue ; CI à contrôler au prochain lancement, sans attente active. Ce commit ne modifie que le suivi.
-- Prochaine action : traiter les nouveaux retours de la PR #6, puis les nouvelles revues Théo. Après intégration humaine, attribution administrative des rôles, validation secrétaire et émission d'invitations restent des lots distincts. Aucune intervention requise pour poursuivre la supervision.
+- Aucune migration ni dépendance ajoutée. Limites : rôle USER dérivé du statut, aucun compte administratif réel opérationnel dans ce lot ; sessions et limitation locales à une instance.
+- Publication : code initial `c55779a`, suivi `494b476`, PR [#6](https://github.com/matteodenee/RCTarasconWebSite/pull/6) vers `dev`. CI 3/3 verte sur `494b476`.
+- Revue Théo du 15/12 `PRR_kwDOWBxUFc8AAAABelf27w` sur `494b476` : cinq points corrigés dans le commit accompagnant ce checkpoint : erreurs contrastées, inscription secondaire uniquement hors session, styles et état des boutons mutualisés, documentation corrigée, `/auth/me` limité à GET et principal incompatible refusé en 401.
+- Vérifications du 15/12 : `mvn -q test` sous Docker Java 21/PostgreSQL 17 — 53 tests, aucun échec/erreur/ignoré ; Node 24 : 13 tests, lint et build réussis. Régressions reproduites avant correction. Compose et diff check valides. Chromium, API simulée : erreurs 401/429 contrastées, action principale unique, inscription masquée en session, déconnexion et état désactivé, aucun débordement à 375/1280 px.
+- Statut : correctifs vérifiés, nouvelle revue attendue. Prochaine action : contrôler la CI et les nouveaux retours sur la tête corrigée de la PR #6. Après intégration, attribution administrative des rôles, validation secrétaire et émission d'invitations restent des lots distincts.
 
 ### Checkpoint précédent — inscription intégrée
 
