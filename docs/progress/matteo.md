@@ -4,6 +4,14 @@
 
 ## État actuel
 
+- Checkpoint du 15/12 à 12 h UTC : PR #6 intégrée (`327a4bd`), corrections `7a08531` approuvées par Théo (revue `6348896573`), CI 3/3 verte. PR #7 intégrée (`8cf420d`). Base de reprise : `origin/dev` à `8cf420d` ; branche de suivi `docs/matteo-review-checkpoint`, worktree `project-bootstrap`.
+- Revue PR #8 Théo en cours sur `4202406c175c87ef83582febe56166aa7bc27336` : demande de correction `6349754443` publiée pour les segments parents encodés des références média. Reproduction Node : `/media/%2e%2e/api/v1/admin/site/draft` devient `/api/v1/admin/site/draft` après normalisation URL. Aucun contournement des autorisations de la route cible revendiqué.
+- Revue #8 achevée sur cette tête : services, contrôleurs, DTO, validation, entités, repositories/enums, migration, audit, tests et contrats examinés. Le défaut média signalé reste à corriger ; aucun autre défaut bloquant confirmé. CI 3/3 verte ; aucun nouveau SHA ni réponse au contrôle de 13 h UTC.
+- Vérification locale du 15/12 : checkout de revue détaché sur `4202406`, Java 21/PostgreSQL 17 sous Docker ; `mvn -q -Dtest=WebsiteValidationTests,WebsiteSecurityApiTests,WebsitePostgresIntegrationTests,ModularityTests,FlywayMigrationTests test` terminé avec code 0 : 15 tests, aucun échec/erreur/ignoré. Aucun test frontend requis pour ce lot backend ; aucune conformité RGAA globale revendiquée.
+- Prochaine action : revoir le diff des corrections de Théo lorsqu'un nouveau SHA paraît. Préparer indépendamment le prochain lot identity (rôles administratifs/validation secrétaire) depuis `dev`, en lisant les contrats concernés avant conception.
+
+### Checkpoint précédent — sessions intégrées
+
 - PR #5 intégrée le 14/12 : tête revue `828821f`, CI 3/3 verte, intégration `3fdae0c` dans `origin/dev`.
 - Lot courant : connexion/session, compte minimal `/auth/me`, déconnexion ; branche `feat/authentication-sessions` depuis `3fdae0c`, worktree `project-bootstrap`.
 - Implémenté : email vérifié requis, rotation session/CSRF, cookies sécurisés, rôle USER uniquement pour ACTIVE/VERIFIED, état relu par requête, désactivation révoquant la session, limitation login et formulaire avec reprise de session. Aucun rôle administratif ni rattachement automatique.
