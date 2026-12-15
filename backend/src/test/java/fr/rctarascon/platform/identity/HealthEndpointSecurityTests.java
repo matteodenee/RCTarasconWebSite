@@ -28,6 +28,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class HealthEndpointSecurityTests {
 
     @MockitoBean
+    private AccountSessions accountSessions;
+
+    @MockitoBean
+    private fr.rctarascon.platform.members.api.MemberAccess memberAccess;
+
+    @MockitoBean
     private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     @MockitoBean(name = "identityOutboxMessageHandler")

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LoginPanel } from "./login-panel";
 
 export const metadata: Metadata = {
   title: "Connexion",
@@ -11,12 +12,12 @@ export default function SignInPage() {
     <main className="private-shell">
       <section className="private-card">
         <p className="eyebrow">Espace membre</p>
-        <h1>Connexion prochainement disponible</h1>
+        <h1>Connexion</h1>
         <p>
-          La connexion sera disponible dans le prochain incrément. Vous pouvez déjà créer votre
-          compte et vérifier votre adresse email.
+          Connectez-vous avec votre adresse email vérifiée. Un nouveau profil doit être validé
+          par le secrétariat avant tout accès aux fonctionnalités sensibles.
         </p>
-        <Link className="button button-primary" href="/inscription">Créer mon compte</Link>
+        <LoginPanel />
         <p className="auth-secondary"><Link href="/">Retour à l’accueil</Link></p>
       </section>
     </main>

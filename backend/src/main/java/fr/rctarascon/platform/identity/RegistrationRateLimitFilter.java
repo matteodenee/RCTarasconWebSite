@@ -34,7 +34,9 @@ class RegistrationRateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !"POST".equals(request.getMethod()) || !"/api/v1/auth/register".equals(request.getRequestURI());
+        return !"POST".equals(request.getMethod())
+                || !("/api/v1/auth/register".equals(request.getRequestURI())
+                    || "/api/v1/auth/login".equals(request.getRequestURI()));
     }
 
     @Override
@@ -43,7 +45,7 @@ class RegistrationRateLimitFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
         var now = clock.instant();
-        var window = windows.compute(request.getRemoteAddr(), (ignored, current) ->
+        var window = windows.compute(request.getRequestURI() + "|" + request.getRemoteAddr(), (ignored, current) ->
                 current == null || !current.startedAt().plusSeconds(WINDOW_SECONDS).isAfter(now)
                         ? new Window(now, 1)
                         : new Window(current.startedAt(), current.count() + 1));
