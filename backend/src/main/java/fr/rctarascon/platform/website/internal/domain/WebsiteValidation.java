@@ -3,12 +3,16 @@ package fr.rctarascon.platform.website.internal.domain;
 import fr.rctarascon.platform.shared.web.InvalidRequestException;
 import java.net.URI;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 public final class WebsiteValidation {
 
     private static final String MEDIA_PREFIX = "/media/";
     private static final int MAX_PAGINATION_SIZE = 50;
     private static final int MAX_URL_LENGTH = 500;
+    private static final int MAX_EMAIL_LENGTH = 255;
+    private static final Pattern EMAIL_PATTERN = Pattern.compile(
+            "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$");
 
     private WebsiteValidation() {
     }
@@ -47,6 +51,18 @@ public final class WebsiteValidation {
         URI uri = parseHttpsUri(normalized, "websiteUrl");
         if (uri.getHost() == null || uri.getHost().isBlank()) {
             throw new InvalidRequestException("websiteUrl must be a valid https:// URL with a host.");
+        }
+        return normalized;
+    }
+
+    public static String validateEmail(String raw, String fieldName) {
+        String normalized = normalizeOptional(raw, fieldName, MAX_EMAIL_LENGTH);
+        if (normalized == null) {
+            return null;
+        }
+        rejectWhitespaceOrControlChars(normalized, fieldName);
+        if (normalized.contains("..") || !EMAIL_PATTERN.matcher(normalized).matches()) {
+            throw new InvalidRequestException(fieldName + " must be a valid email address.");
         }
         return normalized;
     }

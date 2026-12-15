@@ -169,6 +169,20 @@ class WebsiteSecurityApiTests {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400));
 
+        mockMvc.perform(patch("/api/v1/admin/site/draft")
+                        .with(csrf())
+                        .with(user("dir").roles("DIRECTOR"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "clubName": "RC Tarascon",
+                                  "publicEmail": "pas-un-email"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400));
+
         // 409 on publishing missing site draft
         mockMvc.perform(post("/api/v1/admin/site/publish")
                         .with(csrf())

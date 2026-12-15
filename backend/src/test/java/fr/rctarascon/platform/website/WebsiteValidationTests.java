@@ -77,6 +77,23 @@ class WebsiteValidationTests {
     }
 
     @Test
+    void emailValidationNormalizesValidEmailsAndRejectsMalformedOnes() {
+        assertThat(WebsiteValidation.validateEmail("  contact@rctarascon.fr  ", "publicEmail"))
+                .isEqualTo("contact@rctarascon.fr");
+        assertThat(WebsiteValidation.validateEmail("   ", "publicEmail")).isNull();
+        assertThat(WebsiteValidation.validateEmail(null, "publicEmail")).isNull();
+
+        assertThatThrownBy(() -> WebsiteValidation.validateEmail("pas-un-email", "publicEmail"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateEmail("contact @rctarascon.fr", "publicEmail"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateEmail("contact@localhost", "publicEmail"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateEmail("contact@", "publicEmail"))
+                .isInstanceOf(InvalidRequestException.class);
+    }
+
+    @Test
     void imageRefAndRgaaAltValidationEnforcesSafePathsAndRequiredAlt() {
         assertThat(WebsiteValidation.validateImageRef(" /media/hero/stade.jpg ", "heroImageRef"))
                 .isEqualTo("/media/hero/stade.jpg");

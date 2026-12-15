@@ -75,7 +75,7 @@ public class SiteSettingsService {
                 : WebsiteValidation.normalizeRequired(base != null ? base.getClubName() : null, "clubName", 150);
 
         String publicEmail = command.publicEmail() != null
-                ? WebsiteValidation.normalizeOptional(command.publicEmail(), "publicEmail", 255)
+                ? WebsiteValidation.validateEmail(command.publicEmail(), "publicEmail")
                 : (base != null ? base.getPublicEmail() : null);
 
         String phone = command.phone() != null
