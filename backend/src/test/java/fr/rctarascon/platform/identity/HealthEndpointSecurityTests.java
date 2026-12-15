@@ -8,6 +8,9 @@ import fr.rctarascon.platform.organization.internal.infrastructure.ClubFunctionR
 import fr.rctarascon.platform.organization.internal.infrastructure.SeasonRepository;
 import fr.rctarascon.platform.organization.internal.infrastructure.SeasonTeamRepository;
 import fr.rctarascon.platform.organization.internal.infrastructure.TeamRepository;
+import fr.rctarascon.platform.website.internal.infrastructure.NewsPostRepository;
+import fr.rctarascon.platform.website.internal.infrastructure.PartnerRepository;
+import fr.rctarascon.platform.website.internal.infrastructure.SiteSettingsRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -56,6 +59,15 @@ class HealthEndpointSecurityTests {
 
     @MockitoBean
     private ClubFunctionRepository clubFunctionRepository;
+
+    @MockitoBean
+    private SiteSettingsRepository siteSettingsRepository;
+
+    @MockitoBean
+    private NewsPostRepository newsPostRepository;
+
+    @MockitoBean
+    private PartnerRepository partnerRepository;
 
     @Test
     void healthEndpointIsAvailableWithoutCredentials() throws Exception {
