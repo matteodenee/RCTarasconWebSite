@@ -13,6 +13,7 @@ public final class WebsiteValidation {
     private static final int MAX_EMAIL_LENGTH = 255;
     private static final Pattern EMAIL_PATTERN = Pattern.compile(
             "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$");
+    private static final Pattern MEDIA_SEGMENT_PATTERN = Pattern.compile("^[A-Za-z0-9._-]+$");
 
     private WebsiteValidation() {
     }
@@ -84,10 +85,7 @@ public final class WebsiteValidation {
             throw new InvalidRequestException(fieldName + " uses a forbidden URI scheme.");
         }
         if (normalized.startsWith(MEDIA_PREFIX)) {
-            if (normalized.length() <= MEDIA_PREFIX.length()) {
-                throw new InvalidRequestException(fieldName + " must point to a valid /media/ path.");
-            }
-            return normalized;
+            return validateMediaPath(normalized, fieldName);
         }
         if (lower.startsWith("https://")) {
             URI uri = parseHttpsUri(normalized, fieldName);
@@ -135,5 +133,41 @@ public final class WebsiteValidation {
             throw new InvalidRequestException(fieldName + " must use the https:// scheme.");
         }
         return uri;
+    }
+
+    private static String validateMediaPath(String normalized, String fieldName) {
+        if (normalized.indexOf('%') >= 0
+                || normalized.indexOf('?') >= 0
+                || normalized.indexOf('#') >= 0
+                || normalized.indexOf('\\') >= 0) {
+            throw new InvalidRequestException(fieldName + " contains forbidden characters in /media/ path.");
+        }
+        String suffix = normalized.substring(MEDIA_PREFIX.length());
+        if (suffix.isEmpty()) {
+            throw new InvalidRequestException(fieldName + " must point to a valid /media/ path.");
+        }
+        String[] segments = suffix.split("/", -1);
+        if (segments.length == 0) {
+            throw new InvalidRequestException(fieldName + " must point to a valid /media/ path.");
+        }
+        for (String segment : segments) {
+            if (segment.isEmpty()
+                    || ".".equals(segment)
+                    || "..".equals(segment)
+                    || !MEDIA_SEGMENT_PATTERN.matcher(segment).matches()) {
+                throw new InvalidRequestException(fieldName + " contains an invalid /media/ path segment.");
+            }
+        }
+        URI parsed;
+        try {
+            parsed = URI.create(normalized).normalize();
+        } catch (IllegalArgumentException ex) {
+            throw new InvalidRequestException(fieldName + " is not a valid /media/ path.");
+        }
+        String rawPath = parsed.getRawPath();
+        if (!normalized.equals(rawPath) || !rawPath.startsWith(MEDIA_PREFIX)) {
+            throw new InvalidRequestException(fieldName + " must be a canonical /media/ path.");
+        }
+        return normalized;
     }
 }

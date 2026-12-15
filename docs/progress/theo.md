@@ -6,7 +6,7 @@
 
 - Branche active : `feat/website-backend`, issue de `origin/dev` (`3fdae0c`).
 - Commit applicatif : `6e007e8` (`feat(website): implement public site settings, news and partners backend`).
-- Lot : `website` — Lot 2A : socle backend du site public (configuration brouillon/publiée, actualités, partenaires/sponsors et label école de rugby).
+- Lot : `website` — Lot 2A : socle backend du site public (configuration brouillon/publiée, actualités, partenaires/sponsors et label école de rugby) + correctif de revue PR #8 (`[P2]`).
 - Tests exécutés : 66/66 tests backend verts sous Java 21 avec PostgreSQL 17 Testcontainers, auto-migration Flyway (`ddl-auto: validate`) et vérification Spring Modulith.
 - Blocages : aucun blocage ; branche prête pour revue avant ouverture de PR vers `dev`.
 

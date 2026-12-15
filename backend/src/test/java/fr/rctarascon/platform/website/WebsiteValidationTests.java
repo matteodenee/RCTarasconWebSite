@@ -97,6 +97,8 @@ class WebsiteValidationTests {
     void imageRefAndRgaaAltValidationEnforcesSafePathsAndRequiredAlt() {
         assertThat(WebsiteValidation.validateImageRef(" /media/hero/stade.jpg ", "heroImageRef"))
                 .isEqualTo("/media/hero/stade.jpg");
+        assertThat(WebsiteValidation.validateImageRef("/media/club/logo-rct.webp", "logoRef"))
+                .isEqualTo("/media/club/logo-rct.webp");
         assertThat(WebsiteValidation.validateImageRef("https://cdn.rctarascon.fr/logo.png", "logoRef"))
                 .isEqualTo("https://cdn.rctarascon.fr/logo.png");
         assertThat(WebsiteValidation.validateImageRef("", "logoRef")).isNull();
@@ -104,6 +106,26 @@ class WebsiteValidationTests {
         assertThatThrownBy(() -> WebsiteValidation.validateImageRef("/media/../secret.png", "imageRef"))
                 .isInstanceOf(InvalidRequestException.class);
         assertThatThrownBy(() -> WebsiteValidation.validateImageRef("/media/", "imageRef"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateImageRef("/media/%2e%2e/api/v1/admin/site/draft", "imageRef"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateImageRef("/media/.%2e/secret.png", "imageRef"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateImageRef("/media/%2e./secret.png", "imageRef"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateImageRef("/media/%2E%2E/secret.png", "imageRef"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateImageRef("/media/club/%2e%2e/other.png", "imageRef"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateImageRef("/media/./logo.png", "imageRef"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateImageRef("/media//logo.png", "imageRef"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateImageRef("/media/foo/", "imageRef"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateImageRef("/media/logo.png?x=1", "imageRef"))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> WebsiteValidation.validateImageRef("/media/logo.png#frag", "imageRef"))
                 .isInstanceOf(InvalidRequestException.class);
         assertThatThrownBy(() -> WebsiteValidation.validateImageRef("http://cdn.rctarascon.fr/a.png", "imageRef"))
                 .isInstanceOf(InvalidRequestException.class);
