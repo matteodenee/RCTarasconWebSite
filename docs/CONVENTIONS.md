@@ -1,12 +1,12 @@
 # RC Tarascon — Conventions de développement et de collaboration
 
-> **Version :** 0.4 — conventions techniques et de collaboration validées le 08/12/2026 ; compatibilité à vérifier au démarrage  
+> **Version :** 0.5 — proposition du 14/12/2026 : ajout numérique responsable ; socle du 08/12 conservé  
 > **Public :** équipe de développement et contributeurs  
 > **Portée :** code, branches Git, tests, contrats, qualité et livraison. Ce document est **versionné dans le dépôt** ; les instructions de travail individuelles restent hors dépôt.
 
 ## 1. Références et ordre de résolution
 
-À lire avec : [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`MODELE_DONNEES.md`](./MODELE_DONNEES.md), [`API.md`](./API.md), [`ROADMAP.md`](./ROADMAP.md) et [`PROGRESS.md`](./PROGRESS.md).
+À lire avec : [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`MODELE_DONNEES.md`](./MODELE_DONNEES.md), [`API.md`](./API.md), [`ROADMAP.md`](./ROADMAP.md) et [`PROGRESS.md`](./PROGRESS.md) et [`NUMERIQUE_RESPONSABLE.md`](./NUMERIQUE_RESPONSABLE.md).
 
 - Les **décisions métier validées** dans les spécifications font autorité pour le comportement fonctionnel ; `MODELE_DONNEES.md` décrit le modèle cible, `API.md` propose les contrats REST, `ARCHITECTURE.md` fixe les frontières techniques et `ROADMAP.md` les priorités.
 - Si deux documents se contredisent, **ne pas inventer une règle** : signaler le conflit dans la PR ou la tâche, proposer une résolution et obtenir un accord de l'équipe avant une modification transversale.
@@ -44,6 +44,7 @@ rct-platform/
 │   ├── ROADMAP.md
 │   ├── API.md
 │   ├── CONVENTIONS.md
+│   ├── NUMERIQUE_RESPONSABLE.md
 │   ├── PROGRESS.md
 │   └── progress/{matteo,theo}.md
 ├── .github/
@@ -74,7 +75,7 @@ La structure interne précise se trouve dans `ARCHITECTURE.md`. Les modules mét
 - Centraliser l'accès HTTP et gérer les cas `loading`, succès, formulaire invalide, accès refusé, erreur réseau et session expirée.
 - Toujours afficher un retour clair pour une action qui écrit (enregistrer, payer, valider, envoyer une commande), et demander confirmation pour les opérations difficiles à annuler.
 - Préserver les filtres lorsqu'un utilisateur passe du tableau de bord au détail puis revient à la liste.
-- Accessibilité de base : navigation clavier, labels, erreurs associées aux champs, contrastes lisibles et états de focus.
+- Accessibilité dès la conception : appliquer les exigences et contrôles du §16 aux interfaces nouvelles ou modifiées.
 - Éviter les écrans supplémentaires qui ajoutent du travail (par exemple **pas de tableau dédié de suivi des invitations** ; un état discret sur la fiche membre suffit).
 - Les dotations et les commandes boutique restent deux parcours distincts, même si le catalogue est partagé.
 - Les pages publiques utilisent des métadonnées SEO, des URL lisibles, un sitemap et une stratégie de révalidation documentée pour les actualités ; les pages privées ne doivent jamais être indexées.
@@ -282,6 +283,7 @@ Une fonctionnalité est « terminée » lorsque :
 - Les tests pertinents ont été exécutés avec résultats consignés.
 - La PR a été relue et fusionnée vers `dev` selon la stratégie `main` / `dev` ; une intégration stable a été vérifiée.
 - Les impacts opérationnels sont documentés (configuration, emails, sauvegarde, dépendances) le cas échéant.
+- Les contrôles pertinents du §16 sont réalisés ; aucun défaut bloquant connu d’accessibilité sur le parcours livré. Les limites restantes sont documentées et priorisées.
 
 Une interface seulement dessinée, un endpoint sans connexion aux données, ou un test non exécuté **ne suffisent pas** à qualifier un lot comme terminé.
 
@@ -316,3 +318,32 @@ Une interface seulement dessinée, un endpoint sans connexion aux données, ou u
 - Le socle technique est initialisé dans une PR dédiée `feat/project-bootstrap` vers `dev`, et toute modification ultérieure passe par des PR thématiques.
 - Le bootstrap doit fournir une page publique Next.js indexable, une page privée protégée sans fuite de cache, une route santé Spring Boot, une base Flyway vierge initialisable et une documentation de lancement reproductible.
 - Les paramètres et versions effectives sont figés dans les fichiers de build et d'infrastructure du dépôt ; vérifier la compatibilité des dépendances lors de l'initialisation.
+
+
+## 16. Numérique responsable — exigences transversales
+
+### 16.1 Sobriété (RGESN)
+
+- Justifier les fonctionnalités par les besoins du club ; éviter les fonctionnalités, services et dépendances sans utilité démontrée.
+- Limiter JavaScript client, requêtes redondantes, polling, réponses API et traitements inutiles ; pagination adaptée au besoin, optimisation des requêtes et index après mesure si nécessaire.
+- Dimensionner et compresser les images, charger les ressources hors écran à la demande lorsque pertinent ; éviter les médias en lecture automatique et les scripts tiers non nécessaires.
+- Réutiliser les ressources publiques via un cache adapté ; ne jamais mettre en cache publiquement les données privées. Maintenir les garanties de sécurité, de confidentialité et de cohérence.
+- Définir avec le club la conservation des données, exports, logs et sauvegardes ; aucune suppression contraire aux obligations métier ou légales. Dimensionner l’hébergement sur les mesures réelles.
+- Privilégier des interfaces simples, utilisables sur appareils modestes et réseau limité ; documenter les arbitrages significatifs.
+
+### 16.2 Accessibilité (RGAA)
+
+- Viser WCAG AA et appliquer les critères RGAA pertinents sans déclarer une conformité globale non vérifiée.
+- HTML sémantique, titres hiérarchisés, langue de page, navigation clavier complète, focus visible et ordre logique ; gérer le focus des dialogues et éviter les pièges clavier.
+- Contrastes suffisants (viser 4,5:1 pour texte courant, 3:1 pour grand texte et composants concernés), ne jamais coder un statut uniquement par couleur.
+- Labels explicites, instructions et erreurs associées aux champs, annonces accessibles des changements importants ; alternatives textuelles pertinentes, images décoratives ignorées.
+- Respecter le zoom, le redimensionnement, le reflow et la préférence de réduction des animations ; vérifier les tableaux, menus, formulaires et documents téléchargeables concernés.
+- Réutiliser des composants accessibles partagés. Préférer les éléments HTML natifs aux composants ARIA complexes.
+
+### 16.3 Validation et preuves
+
+- Pour chaque changement UI significatif : contrôles clavier, focus, formulaires, contraste et affichage responsive selon le périmètre ; tests automatisés ciblés (axe-core avec Playwright si compatible, lint JSX accessibilité si pertinent). Vérifier l’outillage existant avant ajout.
+- Les contrôles automatisés ne remplacent pas les vérifications humaines RGAA ; ne pas masquer les violations pour obtenir une CI verte.
+- Établir l’état initial RGESN avec le fichier officiel du cours, puis réévaluer sur un périmètre comparable. Évaluer l’accueil et les pages d’une unité fonctionnelle centrale avec WAVE en pré-évaluation et Ara sur au moins 25 critères.
+- Conserver dates, SHA, périmètre, critères, preuves, résultats, limites et actions dans `NUMERIQUE_RESPONSABLE.md` ou ses annexes coordonnées. Données de test fictives uniquement.
+- Préparer la restitution avant le 25 janvier 2027 ; actualiser les résultats sur la V1 finale si nécessaire. Suivre séparément l’usage IA des deux étudiants pour une estimation EcoLogits, sans publier de journaux privés ou de secrets.
