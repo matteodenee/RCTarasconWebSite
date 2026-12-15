@@ -1,7 +1,8 @@
 # RC Tarascon — Roadmap de réalisation du PFE
 
-> **Version :** 0.1 — plan de travail initial, à réviser chaque semaine  
+> **Version :** 0.2 — proposition du 14/12/2026 : jalons numérique responsable ; plan métier conservé  
 > **Période de développement :** 7 décembre 2026 → 12 février 2027 (10 semaines calendaires)  
+> **Restitution numérique responsable :** à envoyer avant le 25 janvier 2027 (soutenance le 25 janvier).  
 > **Livrables école :** 22 février 2027 ; soutenances : 24–26 février 2027  
 > **Équipe :** Matteo et Théo, chacun sur des **fonctionnalités complètes**  
 > **Statut :** proposition d'exécution. Les choix fonctionnels décidés avec le club sont distingués des engagements de livraison.
@@ -49,6 +50,7 @@ La responsabilité initiale indique **qui pilote le lot**. Elle n'interdit pas �
 | Boutique et adaptation d'O-Kit | **Théo** | comptes, catalogue, audit O-Kit |
 | Fournisseurs et regroupement des commandes | **Théo** | boutique, expédition email |
 | Tableau de bord et administration | **Partagés selon leur domaine** | APIs stabilisées |
+| Numérique responsable (RGESN, RGAA, EcoLogits) | **Les deux** | accueil, parcours central, mesures et preuves |
 | Tests bout en bout, intégration et déploiement | **Les deux** | modules intégrés |
 
 **Attention à l'équilibrage :** les paiements, l'authentification et l'import peuvent occuper beaucoup de temps côté Matteo ; la boutique O-Kit et les dotations peuvent être lourdes côté Théo. Réviser l'attribution après les premiers développements mesurés.
@@ -88,6 +90,20 @@ La responsabilité initiale indique **qui pilote le lot**. Elle n'interdit pas �
 - **Fin W5 :** premiers parcours de club démontrables ; réévaluation P1/P2 selon le temps réel restant.
 - **Fin W8 :** gel relatif du périmètre ; seules corrections de bugs et finitions essentielles ensuite.
 - **Fin W10 :** livraison d'un fonctionnement réellement testé, pas seulement des écrans.
+
+### 4.1 Jalons numérique responsable (en parallèle, sans modifier les lots métier)
+
+| Échéance cible proposée | Travail | Résultat attendu |
+|---|---|---|
+| 14–18 déc. (W2) | État initial RGESN ; choisir le parcours central ; démarrer le suivi IA des deux étudiants | Score initial si calculable, critères non évaluables justifiés, SHA et relevé d’usage |
+| Dès disponibilité de l’accueil et du parcours central | Pré-évaluation WAVE et audit Ara initial (au moins 25 critères) avant corrections dédiées | Pages, SHA, résultats, preuves et anomalies |
+| W2–W7 | Appliquer les conventions §16 ; corriger les défauts prioritaires et documenter les décisions utiles | PR, tests et actions traçables |
+| 18–22 janv. (W7) | Réévaluation RGESN/RGAA comparable, estimation EcoLogits, vérification humaine | Comparatif initial/atteint, limites et recommandations |
+| 23–24 janv. | Finaliser et envoyer la restitution | Restitution transmise avant le 25 janvier |
+| 25 janv. | Soutenance numérique responsable | Présentation des scores, actions, résultats et usage IA |
+| 1–12 fév. (W9–W10) | Contrôles de non-régression et actualisation sur la V1 finale | Bilan final actualisé |
+
+Les dates intermédiaires sont des cibles internes, non des échéances imposées par ISIA. Si le parcours central n’est pas encore disponible, documenter le blocage, conserver les premières versions testables et ajuster le planning avec le binôme sans fabriquer de score initial. Le parcours inscription/renouvellement est proposé, à confirmer. Voir [`NUMERIQUE_RESPONSABLE.md`](./NUMERIQUE_RESPONSABLE.md).
 
 ## 5. Dépendances entre lots
 
@@ -141,6 +157,7 @@ Une fonctionnalité est terminée seulement si :
 - Les changements d'API ou de schéma sont répercutés dans les documents communs.
 - La PR est examinée par l'autre étudiant ; les contrôles CI requis sont verts.
 - Les limites connues et les éléments volontairement différés sont notés.
+- Les contrôles de sobriété et d’accessibilité applicables (CONVENTIONS §16) sont réalisés ; les preuves et corrections significatives sont consignées.
 
 **Critères complémentaires selon le lot :**
 
