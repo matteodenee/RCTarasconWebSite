@@ -50,6 +50,11 @@ class UserAccountEntity {
         return id;
     }
 
+    UUID memberId() { return memberId; }
+    String passwordHash() { return passwordHash; }
+    boolean canSignIn() { return enabled && emailVerifiedAt != null; }
+    void loggedIn(Instant now) { lastLoginAt = now; }
+
     String email() {
         return email;
     }
