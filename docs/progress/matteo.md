@@ -4,6 +4,8 @@
 
 ## État actuel
 
+- Revue #10 poursuivie le 16/12 à 10 h UTC, tête `b8aed91` inchangée : lecture accueil/CSS et tests du client API terminée. Dans le checkout isolé, Node 24.11.1 : `npm ci && npm test && npm run lint && npm run build` terminé avec code 0 (31 tests). Vérification navigateur et lecture finale des tests de pages encore à faire ; demande de correction des coordonnées toujours ouverte, aucune approbation publiée.
+
 - Reprise du 16/12 à 09 h UTC : PR #8 intégrée dans `dev` (`573ed92`). Nouvelle PR Théo #10, tête `b8aed91aab353af0c78ded977d18e237d4cb5203`, CI 3/3 verte. Revue en cours : client API public, pages équipes/actualités/détail, partenaires, layout et sitemap examinés ; accueil partiellement lu (fin à reprendre), CSS/tests et vérification navigateur restent à examiner. Aucun test local exécuté pour #10.
 - Retour #10 publié (`6368221449`) : des coordonnées optionnelles volontairement vidées dans la configuration publiée sont remplacées par les anciennes constantes ; distinguer configuration absente et champs absents. Attendre la correction sans refaire les lectures inchangées. Prochaine action prioritaire : terminer la revue #10 et ses tests ciblés. Arbitrage rôles inchangé ci-dessous.
 
