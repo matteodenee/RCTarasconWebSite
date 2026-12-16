@@ -101,7 +101,7 @@ L'identifiant de membre transmis dans une URL **ne suffit jamais** à autoriser 
 | `POST` | `/auth/invitations/accept` | Public ou connecté | Accepte invitation sécurisée et rattache le **bon** profil après vérification |
 | `POST` | `/admin/accounts/{accountId}/disable` | Dir | Désactive compte avec journal d'audit |
 | `POST` | `/admin/accounts/{accountId}/send-recovery` | Sec/Dir selon politique | Envoie lien ; ne permet jamais de lire un mot de passe |
-| `PUT` | `/admin/accounts/{accountId}/roles` | Dir / administrateur technique | **À confirmer** : création du rôle directeur réservée à l'administration technique initiale |
+| `PUT` | `/admin/accounts/{accountId}/roles` | Dir | Attribue ou retire uniquement `SECRETARY` ; attribution de `DIRECTOR` réservée à une procédure technique contrôlée, hors interface ordinaire (décision validée le 16/12/2026) |
 
 **Cas particulier :** l'utilisateur peut demander la récupération d'un identifiant oublié via un parcours encadré par le club. Ne jamais permettre une découverte publique des comptes à partir du nom + date de naissance. Pas de mot de passe par défaut, aucun secret dans Git.
 
