@@ -31,7 +31,11 @@ class SecurityConfiguration {
                                 "/actuator/health/**",
                                 "/api/v1/seasons/current",
                                 "/api/v1/teams",
-                                "/api/v1/seasons/*/teams")
+                                "/api/v1/seasons/*/teams",
+                                "/api/v1/public/site",
+                                "/api/v1/public/news",
+                                "/api/v1/public/news/*",
+                                "/api/v1/public/partners")
                         .permitAll()
                         .requestMatchers(
                                 "/api/v1/auth/csrf",

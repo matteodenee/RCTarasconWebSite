@@ -323,21 +323,31 @@ Les emails sont envoyés via outbox ou système persistant équivalent, avec ret
 
 | Méthode | Route | Accès | Effet attendu |
 |---|---|---|---|
-| `GET` | `/public/site` | Public | Présentation, contacts, paramètres publiés |
-| `GET` | `/public/news` | Public | Actualités publiées, pagination |
-| `GET` | `/public/partners` | Public | Sponsors et label école de rugby visibles |
-| `GET` | `/admin/site/draft` | Dir | Contenu en préparation |
-| `PATCH` | `/admin/site/draft` | Dir | Modifie textes, images et informations |
-| `GET` | `/admin/site/preview` | Dir | Prévisualisation avant publication |
-| `POST` | `/admin/site/publish` | Dir | Publication explicite |
-| `POST` | `/admin/news` | Dir | Crée actualité brouillon |
-| `PATCH` | `/admin/news/{id}` | Dir | Modifie actualité |
-| `POST` | `/admin/news/{id}/publish` | Dir | Publie actualité |
-| `POST` | `/admin/news/{id}/unpublish` | Dir | Retire actualité de l'affichage |
-| `POST` | `/admin/partners` | Dir | Ajoute sponsor/label |
-| `PATCH` | `/admin/partners/{id}` | Dir | Modifie ordre, image, lien, visibilité |
+| `GET` | `/public/site` | Public | Présentation, contacts, paramètres publiés (`404` si aucune configuration publiée) |
+| `GET` | `/public/news` | Public | Actualités publiées paginées (`page=0`, `size=10`, max `50`), tri `publishedAt DESC, createdAt DESC`, projection allégée sans `body` |
+| `GET` | `/public/news/{id}` | Public | Détail complet (`body` inclus) d'une actualité `PUBLISHED` (`404` sinon) |
+| `GET` | `/public/partners` | Public | Sponsors et label école de rugby `visible=true` triés par `displayOrder ASC, name ASC` ; filtre optionnel `kind=SPONSOR\|SCHOOL_LABEL` |
+| `GET` | `/admin/site/draft` | Dir | Brouillon courant (`DRAFT`), repli `PUBLISHED` si absent, ou état vide (`hasDraft`, `hasPublished`) |
+| `PATCH` | `/admin/site/draft` | Dir | Crée ou met à jour `DRAFT` sans modifier `PUBLISHED` (chaînes vides optionnelles converties en `null`) |
+| `GET` | `/admin/site/preview` | Dir | Prévisualisation exacte du `DRAFT` (`404` si aucun brouillon) |
+| `POST` | `/admin/site/publish` | Dir | Copie atomiquement `DRAFT` vers `PUBLISHED`, trace `website.site.published` (`409` si aucun brouillon) |
+| `GET` | `/admin/news` | Dir | Liste paginée (`page=0`, `size=20`, max `50`), filtre optionnel `status=DRAFT\|PUBLISHED\|UNPUBLISHED`, tri `updatedAt DESC, createdAt DESC` |
+| `GET` | `/admin/news/{id}` | Dir | Détail complet d'une actualité quel que soit son statut (`404` si introuvable) |
+| `POST` | `/admin/news` | Dir | Crée actualité en statut `DRAFT` (`201 Created` + `Location`) |
+| `PATCH` | `/admin/news/{id}` | Dir | Modifie les champs éditoriaux sans changer `status` (`404` si introuvable) |
+| `POST` | `/admin/news/{id}/publish` | Dir | Passe `DRAFT`/`UNPUBLISHED` -> `PUBLISHED`, fixe `publishedAt` si absent, trace `website.news.published` (`409` si déjà `PUBLISHED`) |
+| `POST` | `/admin/news/{id}/unpublish` | Dir | Passe `PUBLISHED` -> `UNPUBLISHED`, trace `website.news.unpublished` (`409` si non `PUBLISHED`) |
+| `GET` | `/admin/partners` | Dir | Liste des sponsors/labels triés par `displayOrder ASC, name ASC` (`includeHidden=true` par défaut) |
+| `POST` | `/admin/partners` | Dir | Ajoute sponsor/label (`201 Created` + `Location`), trace `website.partner.created` |
+| `PATCH` | `/admin/partners/{id}` | Dir | Modifie nom, logo, lien, type, ordre ou visibilité, trace `website.partner.updated` (`404` si introuvable) |
 
-Les uploads d'images doivent être contrôlés (type MIME, taille, extension, stockage hors répertoire exécutable). Les résultats de rugby automatiques restent **optionnels**, sous réserve de source officielle ; aucun endpoint de saisie manuelle des résultats n'est imposé.
+**Cache, sécurité et accessibilité :**
+- Routes `/api/v1/public/*` : en-tête `Cache-Control: public, max-age=60, stale-while-revalidate=300`.
+- Routes `/api/v1/admin/*` : rôle `DIRECTOR` requis, CSRF requis sur les mutations (`PATCH`/`POST`), en-tête `Cache-Control: no-store`.
+- Validation URL/médias : `websiteUrl` accepte uniquement `https://` valide avec hôte non vide ; les références d'image (`heroImageRef`, `imageRef`, `logoRef`) acceptent uniquement `/media/...` propre ou `https://` (rejet de `..`, `\`, `http://`, `javascript:`, `data:`, `file:`).
+- Règle RGAA 1.1 : toute référence d'image non nulle impose un texte alternatif (`heroImageAlt`, `imageAlt`, `logoAlt`) non vide.
+- Erreurs : `400 application/problem+json` sur validation/paramètres invalides (y compris `size > 50` ou enum inconnu), `404` sur ressource absente/non publiée, `409` sur conflit d'état ; aucun code `422`.
+- Les uploads binaires d'images feront l'objet d'un lot ultérieur dédié (contrôle type MIME, taille, extension, stockage hors répertoire exécutable). Les résultats sportifs automatiques restent **optionnels**, sous réserve de source officielle.
 
 ## 13. Tableau de bord, exports et audit
 
