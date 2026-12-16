@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function ActivationPage() {
   return (
-    <main className="private-shell">
+    <main className="private-shell" id="contenu-principal">
       <section className="private-card auth-card">
         <p className="eyebrow">Invitation du club</p>
         <h1>Activer mon compte</h1>

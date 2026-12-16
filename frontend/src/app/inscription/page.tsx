@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function RegistrationPage() {
   return (
-    <main className="private-shell">
+    <main className="private-shell" id="contenu-principal">
       <section className="private-card auth-card">
         <p className="eyebrow">Espace membre</p>
         <h1>Créer mon compte</h1>

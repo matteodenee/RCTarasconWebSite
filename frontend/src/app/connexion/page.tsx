@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function SignInPage() {
   return (
-    <main className="private-shell">
+    <main className="private-shell" id="contenu-principal">
       <section className="private-card">
         <p className="eyebrow">Espace membre</p>
         <h1>Connexion</h1>

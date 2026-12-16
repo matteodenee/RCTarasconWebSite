@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function VerificationPage() {
   return (
-    <main className="private-shell">
+    <main className="private-shell" id="contenu-principal">
       <section className="private-card auth-card">
         <p className="eyebrow">Sécurité du compte</p>
         <h1>Vérification de votre email</h1>
