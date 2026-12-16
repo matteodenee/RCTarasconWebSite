@@ -4,6 +4,8 @@
 
 ## État actuel
 
+- Revue #10 terminée le 16/12 à 11 h UTC sur `644de5533e8bca13f5760e6724c7f536e82a5d6e` : suppression des coordonnées respectée, régression testée. Approbation technique publiée ; validation humaine avant fusion requise. CI 3/3 verte. Local Node 24.11.1 : 32 tests, lint et build réussis ; diff check valide. Chromium, backend absent : reflow 375/1280 px sur cinq pages (accueil, actualités, équipes, partenaires, connexion), lien d'évitement et reprise du clavier dans le contenu vérifiés. Aucun parcours navigateur intégré avec données publiées ni conformité RGAA globale revendiqué. Serveur temporaire arrêté. Prochaine action : nouveaux retours des PR #9/#10 ; arbitrage sur les rôles toujours attendu, sans nouvelle sollicitation.
+
 - Revue #10 poursuivie le 16/12 à 10 h UTC, tête `b8aed91` inchangée : lecture accueil/CSS et tests du client API terminée. Dans le checkout isolé, Node 24.11.1 : `npm ci && npm test && npm run lint && npm run build` terminé avec code 0 (31 tests). Vérification navigateur et lecture finale des tests de pages encore à faire ; demande de correction des coordonnées toujours ouverte, aucune approbation publiée.
 
 - Reprise du 16/12 à 09 h UTC : PR #8 intégrée dans `dev` (`573ed92`). Nouvelle PR Théo #10, tête `b8aed91aab353af0c78ded977d18e237d4cb5203`, CI 3/3 verte. Revue en cours : client API public, pages équipes/actualités/détail, partenaires, layout et sitemap examinés ; accueil partiellement lu (fin à reprendre), CSS/tests et vérification navigateur restent à examiner. Aucun test local exécuté pour #10.
