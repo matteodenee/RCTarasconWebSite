@@ -151,6 +151,7 @@ Un compte est associé à un seul membre ; un membre peut n'avoir **aucun** comp
 - `role(id UUID PK, code VARCHAR(30) UNIQUE, label VARCHAR(100))` : valeurs initiales `USER`, `SECRETARY`, `DIRECTOR`, `TECH_ADMIN` (le rôle `TECH_ADMIN` est une **proposition**, non une exigence métier).
 - `account_role(account_id UUID FK, role_id UUID FK, granted_at TIMESTAMPTZ, granted_by UUID NULL FK user_account, PRIMARY KEY(account_id, role_id))`.
 - La gestion des rôles et des fonctions est distincte. Un entraîneur n'est pas automatiquement secrétaire.
+- Décision révisée et validée le 16/12/2026 : un directeur peut attribuer et retirer `SECRETARY` et `DIRECTOR`. Les comptes restent personnels, sans partage ni transmission. La nomination d'un directeur exige un email vérifié, une fiche membre validée et la confirmation du mot de passe du directeur auteur. Attribution/retrait journalisés et personnes concernées informées ; droits réévalués dès la requête suivante. Interdire transactionnellement le retrait ou la désactivation du dernier directeur actif, y compris en concurrence. Procédure technique contrôlée pour l'initialisation et le secours uniquement ; aucun rôle `TECH_ADMIN` obligatoire introduit.
 
 ### `member_relationship`
 

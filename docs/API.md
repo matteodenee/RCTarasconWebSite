@@ -101,7 +101,9 @@ L'identifiant de membre transmis dans une URL **ne suffit jamais** à autoriser 
 | `POST` | `/auth/invitations/accept` | Public ou connecté | Accepte invitation sécurisée et rattache le **bon** profil après vérification |
 | `POST` | `/admin/accounts/{accountId}/disable` | Dir | Désactive compte avec journal d'audit |
 | `POST` | `/admin/accounts/{accountId}/send-recovery` | Sec/Dir selon politique | Envoie lien ; ne permet jamais de lire un mot de passe |
-| `PUT` | `/admin/accounts/{accountId}/roles` | Dir / administrateur technique | **À confirmer** : création du rôle directeur réservée à l'administration technique initiale |
+| `PUT` | `/admin/accounts/{accountId}/roles` | Dir | Attribue ou retire `SECRETARY` et `DIRECTOR`, avec les protections de succession ci-dessous (décision révisée et validée le 16/12/2026) |
+
+**Succession des directeurs — règle validée :** comptes personnels, jamais partagés ni transmis. Un directeur peut nommer un autre directeur parmi les comptes dont l'email est vérifié et la fiche membre validée, après confirmation avec son propre mot de passe. Les attributions et retraits sont journalisés et les personnes concernées sont informées. Impossible de retirer le rôle ou de désactiver le dernier directeur actif ; cette garantie doit également résister aux opérations concurrentes. Au départ d'un directeur, retirer son rôle sans transmettre son compte ; ses droits sont réévalués dès la requête suivante. Une procédure technique contrôlée reste prévue pour le premier directeur et le secours lorsqu'aucun directeur ne peut se connecter. Cette règle remplace la restriction antérieure de l'attribution de `DIRECTOR` à la seule procédure technique ; elle ne décrit pas une fonctionnalité déjà implémentée.
 
 **Cas particulier :** l'utilisateur peut demander la récupération d'un identifiant oublié via un parcours encadré par le club. Ne jamais permettre une découverte publique des comptes à partir du nom + date de naissance. Pas de mot de passe par défaut, aucun secret dans Git.
 
