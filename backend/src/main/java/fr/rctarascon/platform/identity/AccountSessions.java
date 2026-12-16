@@ -15,13 +15,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountSessions {
     private final UserAccountRepository accounts;
     private final MemberAccess members;
+    private final AccountRolesRepository roles;
     private final PasswordEncoder passwords;
     private final Clock clock;
     private final String dummyHash;
 
-    AccountSessions(UserAccountRepository accounts, MemberAccess members, PasswordEncoder passwords, Clock clock) {
+    AccountSessions(UserAccountRepository accounts, MemberAccess members, PasswordEncoder passwords, Clock clock,
+            AccountRolesRepository roles) {
         this.accounts = accounts;
         this.members = members;
+        this.roles = roles;
         this.passwords = passwords;
         this.clock = clock;
         this.dummyHash = passwords.encode(UUID.randomUUID().toString());
@@ -44,7 +47,10 @@ public class AccountSessions {
                 .orElseThrow(() -> new BadCredentialsException("Authentication failed"));
         var state = members.state(account.memberId());
         return new Summary(account.id(), account.memberId(), account.email(), state.validationStatus(),
-                state.verified() ? List.of("USER") : List.of());
+                state.verified()
+                    ? java.util.stream.Stream.concat(java.util.stream.Stream.of("USER"),
+                            roles.administrativeRoles(accountId).stream()).toList()
+                    : List.of());
     }
 
     UsernamePasswordAuthenticationToken authentication(Summary summary) {

@@ -126,6 +126,43 @@ class SessionAuthenticationTests {
         mvc.perform(post("/api/v1/auth/logout").session(session)).andExpect(status().isForbidden());
     }
 
+    @Test void persistedAdministrativeRolesRefreshOnTheNextRequest() throws Exception {
+        requireRoleSchema();
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        var session = login(new MockHttpSession());
+        grantRole("SECRETARY");
+        mvc.perform(get("/api/v1/auth/me").session(session))
+            .andExpect(jsonPath("$.roles", org.hamcrest.Matchers.containsInAnyOrder("USER", "SECRETARY")));
+        jdbc.update("DELETE FROM account_role");
+        mvc.perform(get("/api/v1/auth/me").session(session))
+            .andExpect(jsonPath("$.roles", org.hamcrest.Matchers.contains("USER")));
+    }
+
+    @Test void administrativeRolesNeverBypassMemberValidation() throws Exception {
+        requireRoleSchema();
+        grantRole("DIRECTOR");
+        var session = login(new MockHttpSession());
+        mvc.perform(get("/api/v1/auth/me").session(session)).andExpect(jsonPath("$.roles").isEmpty());
+        mvc.perform(get("/api/v1/seasons").session(session)).andExpect(status().isForbidden());
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        mvc.perform(get("/api/v1/auth/me").session(session))
+            .andExpect(jsonPath("$.roles", org.hamcrest.Matchers.containsInAnyOrder("USER", "DIRECTOR")));
+        jdbc.update("UPDATE member SET validation_status='PENDING'");
+        mvc.perform(get("/api/v1/auth/me").session(session)).andExpect(jsonPath("$.roles").isEmpty());
+    }
+
+    private void requireRoleSchema() {
+        assertThat(jdbc.queryForObject("SELECT to_regclass('account_role') IS NOT NULL", Boolean.class))
+            .as("persistent administrative role assignments are migrated").isTrue();
+    }
+
+    private void grantRole(String code) {
+        assertThat(jdbc.update("""
+            INSERT INTO account_role (account_id, role_id, granted_at)
+            SELECT a.id, r.id, now() FROM user_account a CROSS JOIN role r WHERE r.code = ?
+            """, code)).isEqualTo(1);
+    }
+
     private MockHttpSession login(MockHttpSession session) throws Exception {
         return (MockHttpSession) mvc.perform(post("/api/v1/auth/login").session(session).with(csrf())
             .with(request -> {
