@@ -4,6 +4,9 @@
 
 ## État actuel
 
+- Reprise du 16/12 à 09 h UTC : PR #8 intégrée dans `dev` (`573ed92`). Nouvelle PR Théo #10, tête `b8aed91aab353af0c78ded977d18e237d4cb5203`, CI 3/3 verte. Revue en cours : client API public, pages équipes/actualités/détail, partenaires, layout et sitemap examinés ; accueil partiellement lu (fin à reprendre), CSS/tests et vérification navigateur restent à examiner. Aucun test local exécuté pour #10.
+- Retour #10 publié (`6368221449`) : des coordonnées optionnelles volontairement vidées dans la configuration publiée sont remplacées par les anciennes constantes ; distinguer configuration absente et champs absents. Attendre la correction sans refaire les lectures inchangées. Prochaine action prioritaire : terminer la revue #10 et ses tests ciblés. Arbitrage rôles inchangé ci-dessous.
+
 - Checkpoint du 15/12 à 12 h UTC : PR #6 intégrée (`327a4bd`), corrections `7a08531` approuvées par Théo (revue `6348896573`), CI 3/3 verte. PR #7 intégrée (`8cf420d`). Base de reprise : `origin/dev` à `8cf420d` ; branche de suivi `docs/matteo-review-checkpoint`, worktree `project-bootstrap`.
 - Revue PR #8 Théo en cours sur `4202406c175c87ef83582febe56166aa7bc27336` : demande de correction `6349754443` publiée pour les segments parents encodés des références média. Reproduction Node : `/media/%2e%2e/api/v1/admin/site/draft` devient `/api/v1/admin/site/draft` après normalisation URL. Aucun contournement des autorisations de la route cible revendiqué.
 - Revue #8 achevée sur cette tête : services, contrôleurs, DTO, validation, entités, repositories/enums, migration, audit, tests et contrats examinés. Le défaut média signalé reste à corriger ; aucun autre défaut bloquant confirmé. CI 3/3 verte ; aucun nouveau SHA ni réponse au contrôle de 13 h UTC.
