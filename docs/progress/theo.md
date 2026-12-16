@@ -6,7 +6,8 @@
 
 - Branche active : `feat/website-public-ui`, issue de `origin/dev` (`573ed92`).
 - Lot : `website` — Lot 2B : frontend public Next.js (Server Components, client SSR public, pages `/`, `/actualites`, `/actualites/[id]`, `/equipes`, `/partenaires`, SEO/sitemap et accessibilité clavier/mobile).
-- Tests exécutés : 31/31 tests frontend verts (11 fichiers Vitest + Testing Library), `eslint .` sans erreur ni avertissement, `next build` réussi sous Node `24.20.0`.
+- Tests exécutés : 32/32 tests frontend verts (11 fichiers Vitest + Testing Library), `eslint .` sans erreur ni avertissement, `next build` réussi sous Node `24.20.0`.
+- Correctif revue PR #10 (`[P2]`) : distinction explicite entre absence de configuration publiée (`site === null`, conservation des valeurs de repli neutres) et configuration publiée avec champs optionnels vides (`introduction`, `address`, `phone`, `publicEmail` à `null`, masqués sans réafficher les coordonnées par défaut), avec ajout d'un test dédié dans `frontend/src/app/page.test.tsx`.
 - Blocages : aucun blocage ; branche prête pour revue avant ouverture de PR vers `dev`.
 
 ## Dernier bilan
@@ -25,7 +26,7 @@
   - **SEO (`sitemap.ts`) :** exposition de `/`, `/actualites`, `/equipes`, `/partenaires` sans routes privées ni admin ; conservation de `robots.ts`.
   - **Tests :** ajout/mise à jour de `public-api.test.ts`, `page.test.tsx`, `actualites/page.test.tsx`, `actualites/[id]/page.test.tsx`, `equipes/page.test.tsx`, `partenaires/page.test.tsx` et `metadata.test.ts`.
 - Tests (commandes + résultats) :
-  - `docker run --rm -v "$PWD/frontend:/workspace" -w /workspace node:24.20.0-alpine sh -c "npm ci && npm run lint && npm test && npm run build"` : `eslint .` vert, `Test Files 11 passed (11)`, `Tests 31 passed (31)`, `next build` réussi (`✓ Compiled successfully`, TypeScript sans erreur).
+  - `docker run --rm -v "$PWD/frontend:/workspace" -w /workspace node:24.20.0-alpine sh -c "npm ci && npm run lint && npm test && npm run build"` : `eslint .` vert, `Test Files 11 passed (11)`, `Tests 32 passed (32)`, `next build` réussi (`✓ Compiled successfully`, TypeScript sans erreur).
   - `git diff --check` : succès sans erreur.
 - Contrats API / migrations / événements affectés :
   - Aucune modification backend ni migration ; consommation exclusive des contrats existants `/api/v1/public/*`, `/api/v1/seasons/current`, `/api/v1/seasons/{seasonId}/teams` et `/api/v1/teams`.

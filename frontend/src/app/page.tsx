@@ -19,8 +19,9 @@ const DEFAULT_ADDRESS = "Boulevard Alphonse Daudet\n13150 Tarascon";
 const DEFAULT_PHONE = "06 84 98 47 93";
 const DEFAULT_EMAIL = "rugbyclubtarascon@orange.fr";
 
-function toPhoneHref(phone: string): string {
-  return `tel:${phone.replace(/[^\d+]/g, "")}`;
+function toPhoneHref(phone: string): string | null {
+  const normalized = phone.replace(/[^\d+]/g, "");
+  return /\d/.test(normalized) ? `tel:${normalized}` : null;
 }
 
 export default async function Home() {
@@ -31,14 +32,18 @@ export default async function Home() {
     getCurrentSeason(),
   ]);
 
-  const clubName = site?.clubName?.trim() || DEFAULT_CLUB_NAME;
-  const introduction = site?.introduction?.trim() || DEFAULT_INTRODUCTION;
-  const addressLines = (site?.address?.trim() || DEFAULT_ADDRESS)
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  const phone = site?.phone?.trim() || DEFAULT_PHONE;
-  const email = site?.publicEmail?.trim() || DEFAULT_EMAIL;
+  const clubName = site ? site.clubName.trim() || DEFAULT_CLUB_NAME : DEFAULT_CLUB_NAME;
+  const introduction = site ? site.introduction?.trim() || null : DEFAULT_INTRODUCTION;
+  const rawAddress = site ? site.address?.trim() || null : DEFAULT_ADDRESS;
+  const addressLines = rawAddress
+    ? rawAddress
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+    : [];
+  const phone = site ? site.phone?.trim() || null : DEFAULT_PHONE;
+  const phoneHref = phone ? toPhoneHref(phone) : null;
+  const email = site ? site.publicEmail?.trim() || null : DEFAULT_EMAIL;
   const heroImage = sanitizeImageAsset(site?.heroImageRef, site?.heroImageAlt);
   const latestNews = newsPage.items.slice(0, 3);
   const highlightedPartners = partners.slice(0, 4);
@@ -50,7 +55,7 @@ export default async function Home() {
           <div>
             <p className="eyebrow">Rugby · Tarascon · Bouches-du-Rhône</p>
             <h1>{clubName}</h1>
-            <p className="hero-copy">{introduction}</p>
+            {introduction ? <p className="hero-copy">{introduction}</p> : null}
             <div className="hero-actions">
               <Link className="button button-primary" href="/espace-membre">
                 Accéder à mon espace
@@ -286,16 +291,18 @@ export default async function Home() {
             <p>
               <strong>Rugby Club Tarascon</strong>
             </p>
-            <p>
-              {addressLines.map((line, index) => (
-                <span key={`${line}-${index}`}>
-                  {index > 0 ? <br /> : null}
-                  {line}
-                </span>
-              ))}
-            </p>
-            <a href={toPhoneHref(phone)}>{phone}</a>
-            <a href={`mailto:${email}`}>{email}</a>
+            {addressLines.length > 0 ? (
+              <p>
+                {addressLines.map((line, index) => (
+                  <span key={`${line}-${index}`}>
+                    {index > 0 ? <br /> : null}
+                    {line}
+                  </span>
+                ))}
+              </p>
+            ) : null}
+            {phone && phoneHref ? <a href={phoneHref}>{phone}</a> : null}
+            {email ? <a href={`mailto:${email}`}>{email}</a> : null}
             <a href={FFR_CLUB_URL} rel="noopener noreferrer" target="_blank">
               Consulter la fiche officielle FFR (nouvel onglet)
             </a>

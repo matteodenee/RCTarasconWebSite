@@ -107,4 +107,43 @@ describe("public home page", () => {
       screen.getByRole("link", { name: /Boulangerie Provençale.*nouvel onglet/i }),
     ).toHaveAttribute("rel", "noopener noreferrer");
   });
+
+  it("hides omitted optional fields instead of falling back to defaults when site settings are published", async () => {
+    vi.mocked(publicApi.getPublicSite).mockResolvedValue({
+      clubName: "RC Tarascon Officiel",
+      publicEmail: null,
+      phone: null,
+      address: null,
+      introduction: null,
+      heroImageRef: null,
+      heroImageAlt: null,
+      publishedAt: "2026-12-16T09:00:00Z",
+      updatedAt: "2026-12-16T09:00:00Z",
+    });
+    vi.mocked(publicApi.getPublicNewsPage).mockResolvedValue({
+      items: [],
+      page: 0,
+      size: 3,
+      totalElements: 0,
+      totalPages: 0,
+    });
+    vi.mocked(publicApi.getPublicPartners).mockResolvedValue([]);
+    vi.mocked(publicApi.getCurrentSeason).mockResolvedValue(null);
+
+    render(await Home());
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "RC Tarascon Officiel" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Un club, plusieurs générations/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Boulevard Alphonse Daudet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/06 84 98 47 93/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/rugbyclubtarascon@orange\.fr/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^06/ })).not.toBeInTheDocument();
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
+    expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(
+      screen.getByRole("link", { name: /Consulter la fiche officielle FFR/i }),
+    ).toHaveAttribute("href", "https://monclubhouse.ffr.fr/clubs/r-c-tarascon");
+  });
 });
