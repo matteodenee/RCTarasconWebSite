@@ -223,7 +223,9 @@ class SessionAuthenticationTests {
         return account;
     }
 
-    @Test void simultaneousDirectorRemovalsLeaveOneActiveDirector() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void simultaneousDirectorChangesLeaveOneActiveDirector(boolean disableFirst) throws Exception {
         jdbc.update("UPDATE member SET validation_status='VERIFIED'");
         var first = jdbc.queryForObject("SELECT id FROM user_account", UUID.class);
         var second = secondAccount();
@@ -240,7 +242,11 @@ class SessionAuthenticationTests {
                     ready.countDown();
                     if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("Start timeout");
                     try {
-                        administrativeRoles.replace(id, id, java.util.Set.of(), "Strong-passphrase-2026");
+                        if (disableFirst && id.equals(first)) {
+                            administrativeRoles.disable(id, id, "Strong-passphrase-2026");
+                        } else {
+                            administrativeRoles.replace(id, id, java.util.Set.of(), "Strong-passphrase-2026");
+                        }
                         return true;
                     } catch (fr.rctarascon.platform.shared.web.BusinessConflictException expected) {
                         return false;
@@ -253,12 +259,32 @@ class SessionAuthenticationTests {
             for (var result : results) if (result.get(15, java.util.concurrent.TimeUnit.SECONDS)) successful++;
             assertThat(successful).isEqualTo(1);
         }
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_role ar JOIN role r ON r.id=ar.role_id WHERE r.code='DIRECTOR'", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+            SELECT count(*) FROM account_role ar JOIN role r ON r.id=ar.role_id
+            JOIN user_account a ON a.id=ar.account_id
+            WHERE r.code='DIRECTOR' AND a.enabled AND a.email_verified_at IS NOT NULL
+            """, Integer.class)).isEqualTo(1);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"PENDING", "REJECTED"})
+    void unvalidatedMemberCannotReceiveAdministrativeRoles(String validation) throws Exception {
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        grantRole("DIRECTOR");
+        var session = login(new MockHttpSession());
+        var target = secondAccount();
+        jdbc.update("UPDATE member SET validation_status=? WHERE id=(SELECT member_id FROM user_account WHERE id=?)", validation, target);
+        mvc.perform(put("/api/v1/admin/accounts/{id}/roles", target).session(session).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(roleRequest("DIRECTOR")))
+            .andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_role WHERE account_id=?", Integer.class, target)).isZero();
     }
 
     @Test void serviceRechecksRevokedDirectorRatherThanTrustingSessionRole() {
         jdbc.update("UPDATE member SET validation_status='VERIFIED'");
         var actor = jdbc.queryForObject("SELECT id FROM user_account", UUID.class);
+        grantRole("DIRECTOR");
+        jdbc.update("DELETE FROM account_role WHERE account_id=?", actor);
         var target = secondAccount();
         org.assertj.core.api.Assertions.assertThatThrownBy(() ->
             administrativeRoles.replace(actor, target, java.util.Set.of("DIRECTOR"), "Strong-passphrase-2026"))
