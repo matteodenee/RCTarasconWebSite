@@ -14,7 +14,7 @@
 - Date : 17/12/2026 — Relevé initial T0 Numérique Responsable (`docs/NUMERIQUE_RESPONSABLE.md`).
 - Branche de départ : `docs/nr-t0-baseline` depuis `origin/dev` (`a066430`).
 - Réalisé :
-  - **RGESN 2024 (T0 sur `a066430`) :** score officiel `49,65 %` (`35,75 / 72`) via le tableur officiel mai 2024 (`rgesn_2024_T0_rempli.xlsx` archivé sur l'espace partagé du binôme).
+  - **RGESN 2024 (T0 sur `a066430`) :** score officiel recalculé à `46,18 %` (`33,25 / 72`) via le tableur officiel mai 2024 suite à la revue PR #11 (`1.8` passé en non validé en l'absence de fichier `LICENSE`, `2.3` passé en cours en attente du test réel bas débit ; `rgesn_2024_T0_rempli.xlsx` archivé sur l'espace partagé du binôme).
   - **RGAA (T0 sur `a066430`) :** pré-évaluation WAVE et audit rapide Ara (25 critères) sur `/`, `/equipes` et `/connexion` (`17/18` critères applicables conformes, soit `94,4 %`, critère `9.1` non conforme mineur et `1` erreur de contraste WAVE `3.2` sur `/`). Rapport partageable en lecture seule, `ara_T0.csv` et captures WAVE archivés sur l'espace partagé.
   - **Mesure réseau `/` (cache désactivé) :** `17 requêtes`, `166 kB transférés`, `528 kB ressources`, `DOMContentLoaded 349 ms`, `Load 457 ms`.
   - **Plan d'actions T1 :** formalisation des actions `NR-05` à `NR-09` dans `docs/NUMERIQUE_RESPONSABLE.md` et mention du suivi privé hebdomadaire S1–S2 (sans détail privé dans le dépôt).

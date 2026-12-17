@@ -23,7 +23,7 @@ Unité fonctionnelle centrale proposée : inscrire ou renouveler un licencié de
 
 | Date | SHA / périmètre | Score officiel | Critères non évaluables / limites | Preuve |
 |---|---|---|---|---|
-| `17/12/2026` | `a066430` (`dev` — pages publiques `/`, `/actualites`, `/equipes`, `/partenaires`, authentification `/connexion`, `/inscription`, API `organization`, `identity`, `website`) | `49,65 %` (`35,75 / 72`) via tableur officiel RGESN mai 2024 (Stratégie 75,5 %, Spécifications 35,7 %, Architecture 52,6 %, UX/UI 72,4 %, Contenus 0 %, Frontend 50,0 %, Backend 64,3 %, Hébergement 11,6 %, Algorithmie 100 % — pas d'IA embarquée dans le service) | Hébergeur VPS et prestataire paiement non encore sélectionnés (`8.1`–`8.7`, `2.8`), upload médias binaire (`5.1`–`5.2`, `6.4`) et parcours métier inscriptions/finances/boutique non encore implémentés. | `rgesn_2024_T0_rempli.xlsx` archivé sur l'espace partagé du binôme (à relire/valider par Matteo) |
+| `17/12/2026` | `a066430` (`dev` — pages publiques `/`, `/actualites`, `/equipes`, `/partenaires`, authentification `/connexion`, `/inscription`, API `organization`, `identity`, `website`) | `46,18 %` (`33,25 / 72`) via tableur officiel RGESN mai 2024 (Stratégie 65,3 %, Spécifications 26,8 %, Architecture 52,6 %, UX/UI 72,4 %, Contenus 0 %, Frontend 50,0 %, Backend 64,3 %, Hébergement 11,6 %, Algorithmie 100 % — pas d'IA embarquée dans le service) | Hébergeur VPS et prestataire paiement non encore sélectionnés (`8.1`–`8.7`, `2.8`), licence open source non décidée (`1.8` non validé), essai réel bas débit / throttling non encore réalisé (`2.3` en cours), upload médias binaire (`5.1`–`5.2`, `6.4`) et parcours métier inscriptions/finances/boutique non encore implémentés. | `rgesn_2024_T0_rempli.xlsx` archivé sur l'espace partagé du binôme (à relire/valider par Matteo) |
 
 ## 4. État initial RGAA
 
@@ -51,7 +51,7 @@ Ajouter seulement les changements significatifs, avec une preuve réelle. Les pr
 | NR-06 | RGESN `6.1`, `6.3` | Activer explicitement `gzip` dans `nginx.conf` et formaliser un budget poids/requêtes | À répartir | À faire | — |
 | NR-07 | RGESN `5.1`, `5.2`, `6.4` | Contrôler format (WebP/JPEG/PNG), poids et dimensions des images lors du lot médias | Théo | À faire | — |
 | NR-08 | RGESN `7.2`, `5.8` | Prévoir la purge automatique des jetons expirés / outbox traités et la politique de conservation RGPD | Matteo | À faire | — |
-| NR-09 | RGESN `2.1`, `2.4`, `8.1`–`8.6` | Documenter les profils matériels/navigateurs cibles et intégrer des critères environnementaux (PUE/WUE/localisation France) au choix d'hébergement | Les deux | À faire | — |
+| NR-09 | RGESN `2.1`, `2.3`, `2.4`, `8.1`–`8.6` | Documenter les profils matériels/navigateurs cibles, réaliser le test réel bas débit (`2.3`, throttling 3G / 512 Kbit/s) et intégrer des critères environnementaux (PUE/WUE/localisation France) au choix d'hébergement | Les deux | À faire | — |
 
 ## 6. Comparaison avant / après
 
@@ -59,7 +59,7 @@ Reprendre le même référentiel, les mêmes pages/états et critères autant qu
 
 | Indicateur | Initial (date/SHA) | Avant soutenance (date/SHA) | V1 finale | Limites / preuve |
 |---|---|---|---|---|
-| RGESN (score officiel) | `17/12/2026 (a066430)` : `49,65 % (35,75/72)` | Non mesuré | Non mesuré | `rgesn_2024_T0_rempli.xlsx` (hébergeur, paiement et médias non encore implémentés) |
+| RGESN (score officiel) | `17/12/2026 (a066430)` : `46,18 % (33,25/72)` | Non mesuré | Non mesuré | `rgesn_2024_T0_rempli.xlsx` (hébergeur, paiement et médias non encore implémentés) |
 | RGAA (score selon méthode retenue) | `17/12/2026 (a066430)` : `17/18 (94,4 %)` (Ara 25 critères, 3 pages) + `1` err. contraste WAVE sur `/` | Non mesuré | Non mesuré | Audit rapide 25 critères sur 3 pages ([Rapport Ara](https://ara.numerique.gouv.fr/rapport/-pmxddOB2zYlDapl-rNNp)) ; non assimilable à une conformité globale |
 | Poids transféré / requêtes (complément proposé) | `17/12/2026 (a066430)` : `/` `166 kB transférés / 17 requêtes` (`528 kB` ressources) | Non mesuré | Non mesuré | Mesure Chrome cache désactivé (`DOMContentLoaded 349 ms`, `Load 457 ms`) |
 
