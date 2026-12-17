@@ -55,6 +55,7 @@ class UserAccountEntity {
     boolean canSignIn() { return enabled && emailVerifiedAt != null; }
     void loggedIn(Instant now) { lastLoginAt = now; }
     void disable() { enabled = false; }
+    boolean enabled() { return enabled; }
 
     String email() {
         return email;

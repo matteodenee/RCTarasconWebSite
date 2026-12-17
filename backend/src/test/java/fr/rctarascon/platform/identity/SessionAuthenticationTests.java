@@ -37,6 +37,8 @@ class SessionAuthenticationTests {
     @Autowired PasswordEncoder encoder;
     @Autowired tools.jackson.databind.ObjectMapper json;
     @Autowired AdministrativeRolesService administrativeRoles;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
+    @Autowired IdentityOutboxMessageHandler identityMessages;
 
     @Test void foreignAuthenticatedPrincipalCannotReturnAnEmptyAccount() throws Exception {
         mvc.perform(get("/api/v1/auth/me")
@@ -67,7 +69,10 @@ class SessionAuthenticationTests {
     }
 
     @BeforeEach void fixture() {
+        jdbc.update("DELETE FROM audit_log");
+        jdbc.update("DELETE FROM outbox_event");
         jdbc.update("DELETE FROM auth_token");
+        jdbc.update("DELETE FROM account_role");
         jdbc.update("DELETE FROM user_account");
         jdbc.update("DELETE FROM member");
         var member = UUID.randomUUID();
@@ -294,6 +299,53 @@ class SessionAuthenticationTests {
 
     private String roleRequest(String role) {
         return "{\"roles\":[\"" + role + "\"],\"password\":\"Strong-passphrase-2026\"}";
+    }
+
+    @Test void roleChangeIsAuditedAndNotifiedOnceAndRollsBackAtomically() {
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        grantRole("DIRECTOR");
+        var actor = jdbc.queryForObject("SELECT id FROM user_account", UUID.class);
+        var target = secondAccount();
+        var tx = new org.springframework.transaction.support.TransactionTemplate(transactions);
+        tx.executeWithoutResult(status -> {
+            administrativeRoles.replace(actor, target, java.util.Set.of("SECRETARY"), "Strong-passphrase-2026");
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE resource_id=?", Integer.class, target)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event WHERE aggregate_id=?", Integer.class, target)).isEqualTo(2);
+            status.setRollbackOnly();
+        });
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_role WHERE account_id=?", Integer.class, target)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event", Integer.class)).isZero();
+        administrativeRoles.replace(actor, target, java.util.Set.of("SECRETARY"), "Strong-passphrase-2026");
+        administrativeRoles.replace(actor, target, java.util.Set.of("SECRETARY"), "Strong-passphrase-2026");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE actor_account_id=? AND resource_id=?", Integer.class, actor, target)).isEqualTo(1);
+        assertThat(jdbc.queryForList("SELECT payload->>'recipientAccountId' FROM outbox_event", String.class))
+            .containsExactlyInAnyOrder(actor.toString(), target.toString());
+        assertThat(jdbc.queryForObject("SELECT details::text FROM audit_log", String.class))
+            .contains("SECRETARY").doesNotContain("Strong-passphrase", "password");
+    }
+
+    @Test void disablingAccountIsAuditedAndNotifiedOnlyOnce() {
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        grantRole("DIRECTOR");
+        var actor = jdbc.queryForObject("SELECT id FROM user_account", UUID.class);
+        var target = secondAccount();
+        administrativeRoles.disable(actor, target, "Strong-passphrase-2026");
+        administrativeRoles.disable(actor, target, "Strong-passphrase-2026");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE resource_id=?", Integer.class, target)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event WHERE aggregate_id=?", Integer.class, target)).isEqualTo(2);
+    }
+
+    @Test void administrativeNotificationCanInformADisabledRecipient() {
+        var target = secondAccount();
+        jdbc.update("UPDATE user_account SET enabled=false WHERE id=?", target);
+        var eventType = "identity.administrative-access.changed";
+        assertThat(identityMessages.supports(eventType)).isTrue();
+        var mail = identityMessages.prepare(eventType, java.util.Map.of(
+            "recipientAccountId", target.toString(), "targetAccountId", target.toString(),
+            "action", "identity.account.disabled", "details", java.util.Map.of("enabled", false)));
+        assertThat(mail.recipient()).isEqualTo("bob@example.org");
+        assertThat(mail.body()).contains("désactivé").doesNotContain("Strong-passphrase", "password_hash");
     }
 
     private void grantRole(String code) {

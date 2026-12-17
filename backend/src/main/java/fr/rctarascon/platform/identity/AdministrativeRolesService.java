@@ -1,6 +1,8 @@
 package fr.rctarascon.platform.identity;
 
 import fr.rctarascon.platform.members.api.MemberAccess;
+import fr.rctarascon.platform.audit.api.AuditTrail;
+import fr.rctarascon.platform.notifications.api.OutboxPublisher;
 import fr.rctarascon.platform.shared.web.BusinessConflictException;
 import fr.rctarascon.platform.shared.web.InvalidRequestException;
 import fr.rctarascon.platform.shared.web.ResourceNotFoundException;
@@ -19,14 +21,18 @@ public class AdministrativeRolesService {
     private final MemberAccess members;
     private final PasswordEncoder passwords;
     private final Clock clock;
+    private final AuditTrail audit;
+    private final OutboxPublisher outbox;
 
     AdministrativeRolesService(AccountRolesRepository roles, UserAccountRepository accounts,
-            MemberAccess members, PasswordEncoder passwords, Clock clock) {
+            MemberAccess members, PasswordEncoder passwords, Clock clock, AuditTrail audit, OutboxPublisher outbox) {
         this.roles = roles;
         this.accounts = accounts;
         this.members = members;
         this.passwords = passwords;
         this.clock = clock;
+        this.audit = audit;
+        this.outbox = outbox;
     }
 
     @Transactional
@@ -46,6 +52,9 @@ public class AdministrativeRolesService {
         }
         if (!previous.equals(requested)) {
             roles.replace(targetId, requested, actorId, clock.instant());
+            recordChange(actorId, targetId, "identity.roles.changed", java.util.Map.of(
+                    "previousRoles", previous.stream().sorted().toList(),
+                    "roles", requested.stream().sorted().toList()));
         }
     }
 
@@ -57,7 +66,20 @@ public class AdministrativeRolesService {
         if (roles.administrativeRoles(targetId).contains("DIRECTOR")) {
             protectLastDirector(target);
         }
-        target.disable();
+        if (target.enabled()) {
+            target.disable();
+            recordChange(actorId, targetId, "identity.account.disabled", java.util.Map.of("enabled", false));
+        }
+    }
+
+    private void recordChange(UUID actor, UUID target, String action, java.util.Map<String, Object> details) {
+        var now = clock.instant();
+        audit.record(new AuditTrail.AuditEvent(UUID.randomUUID(), actor, action, "user_account", target, details, now));
+        for (var recipient : java.util.stream.Stream.of(actor, target).distinct().toList()) {
+            outbox.publish(new OutboxPublisher.OutboxMessage(UUID.randomUUID(), "identity.administrative-access.changed",
+                    "user_account", target, java.util.Map.of("recipientAccountId", recipient.toString(),
+                    "targetAccountId", target.toString(), "action", action, "details", details), now));
+        }
     }
 
     private void authorize(UUID actorId, String password) {

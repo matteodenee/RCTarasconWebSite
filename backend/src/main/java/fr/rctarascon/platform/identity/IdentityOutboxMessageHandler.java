@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 class IdentityOutboxMessageHandler implements OutboxMessageHandler {
 
     private static final String EMAIL_VERIFICATION_REQUESTED = "identity.email-verification.requested";
+    private static final String ADMINISTRATIVE_ACCESS_CHANGED = "identity.administrative-access.changed";
 
     private final AuthTokenRepository tokens;
     private final UserAccountRepository accounts;
@@ -33,13 +34,28 @@ class IdentityOutboxMessageHandler implements OutboxMessageHandler {
 
     @Override
     public boolean supports(String eventType) {
-        return EMAIL_VERIFICATION_REQUESTED.equals(eventType);
+        return EMAIL_VERIFICATION_REQUESTED.equals(eventType) || ADMINISTRATIVE_ACCESS_CHANGED.equals(eventType);
     }
 
     @Override
     public OutboundEmail prepare(String eventType, Map<String, Object> payload) {
         if (!supports(eventType)) {
             throw new IllegalArgumentException("Unsupported identity event: " + eventType);
+        }
+        if (ADMINISTRATIVE_ACCESS_CHANGED.equals(eventType)) {
+            var recipientId = UUID.fromString(String.valueOf(payload.get("recipientAccountId")));
+            var recipient = accounts.findById(recipientId)
+                    .orElseThrow(() -> new IllegalStateException("Notification recipient is unavailable"));
+            var targetId = UUID.fromString(String.valueOf(payload.get("targetAccountId")));
+            String change = switch (String.valueOf(payload.get("action"))) {
+                case "identity.account.disabled" -> "a été désactivé";
+                case "identity.roles.changed" -> "a fait l’objet d’une modification de ses rôles administratifs";
+                default -> throw new IllegalArgumentException("Unsupported administrative notification action");
+            };
+            return new OutboundEmail(recipient.email(), "Modification des accès — RC Tarascon",
+                    "Le compte " + targetId + " " + change + ".\n\n"
+                    + "Si vous ne reconnaissez pas cette opération, contactez la direction du club.\n"
+                    + "Les comptes sont personnels : ne transmettez jamais votre mot de passe.");
         }
         var tokenId = UUID.fromString(String.valueOf(payload.get("tokenId")));
         var token = tokens.findById(tokenId)

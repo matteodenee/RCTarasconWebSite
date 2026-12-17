@@ -111,8 +111,9 @@ Connexion implémentée : `GET /auth/me` renvoie uniquement `accountId`, `member
 `email`, `validationStatus`, `roles`. Un membre `ACTIVE` et `VERIFIED` reçoit le rôle
 de base `USER` ; les autres comptes activés restent sans rôle sensible. L'état est
 relu avant chaque requête authentifiée ; un compte désactivé perd sa session.
-L'attribution persistante des rôles administratifs et la validation secrétaire
-ne sont pas encore implémentées. Aucun rôle n'est accepté depuis le navigateur.
+Les rôles administratifs persistants sont relus à chaque requête ; leur mutation
+est réservée aux directeurs via la route dédiée ci-dessous. La validation secrétaire
+reste à développer. Aucun rôle n'est accepté depuis le formulaire de connexion ou d'inscription.
 `POST /auth/logout` avec CSRF invalide la session et retourne `204`.
 La session serveur expire après 30 minutes d'inactivité ; cookie HttpOnly,
 SameSite=Lax et Secure sous le profil `prod`. Aucun token de session en localStorage.
@@ -139,9 +140,14 @@ espacées exponentiellement, limitées à huit ; un échec final reste visible d
 SMTP ne garantit pas l'exactement-une-fois après une interruption survenue entre l'envoi et son
 acquittement en base : un renvoi éventuel contient le même lien à usage unique.
 
-L'attribution persistante des rôles administratifs, la validation secrétaire et l'émission
-administrative des invitations restent à développer. La connexion et le rôle de base USER
-sont disponibles dans les conditions décrites ci-dessus.
+Mutations administratives côté serveur (interface et procédure initiale/secours encore à développer) :
+- `PUT /admin/accounts/{accountId}/roles` : `{ "roles": ["SECRETARY", "DIRECTOR"], "password": "mot de passe du directeur auteur" }` ; remplace uniquement les rôles administratifs, une liste vide les retire. USER reste dérivé, jamais attribuable par cette route.
+- `POST /admin/accounts/{accountId}/disable` : `{ "password": "mot de passe du directeur auteur" }`.
+- Réponse `204`, CSRF obligatoire ; auteur non directeur ou confirmation incorrecte : `403` ; cible introuvable : `404` ; cible inéligible ou dernier directeur actif : `409` ; saisie invalide : `400`.
+- Les mutations sont sérialisées sous verrou transactionnel commun avant relecture des droits. Un changement effectif inscrit son audit et ses notifications outbox dans la même transaction. Une répétition sans changement n’ajoute ni audit ni notification. Auteur et cible sont informés (un seul événement destinataire si identiques), y compris la cible désactivée. Les mots de passe ne figurent pas dans ces événements.
+- L'envoi SMTP reste asynchrone et au moins une fois en cas de panne après envoi, selon les limites de reprise ci-dessus ; sa défaillance n'annule pas les droits déjà enregistrés.
+
+La validation secrétaire et l'émission administrative des invitations restent à développer.
 
 ## 4. Membres, familles, invitations et imports — propriétaire : `members`
 
