@@ -1,8 +1,7 @@
 # RC Tarascon — Suivi numérique responsable
 
-> Version 1.0 — proposition à valider par Matteo et Théo, 14/12/2026.
+> Version 1.1 — mise à jour T0 du 17/12/2026 (mesures initiales consignées sur `dev` / `a066430`, à valider par Matteo pour les critères partagés et l'hébergement).
 > Source pédagogique : Groupe ISIA – Polytech PFE, diapositives 36, 44–52.
-> Ce document ne constitue pas un audit réalisé : aucun score n'est encore renseigné.
 
 ## 1. Objectifs et périmètre
 
@@ -24,7 +23,7 @@ Unité fonctionnelle centrale proposée : inscrire ou renouveler un licencié de
 
 | Date | SHA / périmètre | Score officiel | Critères non évaluables / limites | Preuve |
 |---|---|---|---|---|
-| À renseigner | À renseigner | Non calculé | À renseigner | À renseigner |
+| `17/12/2026` | `a066430` (`dev` — pages publiques `/`, `/actualites`, `/equipes`, `/partenaires`, authentification `/connexion`, `/inscription`, API `organization`, `identity`, `website`) | `49,65 %` (`35,75 / 72`) via tableur officiel RGESN mai 2024 (Stratégie 75,5 %, Spécifications 35,7 %, Architecture 52,6 %, UX/UI 72,4 %, Contenus 0 %, Frontend 50,0 %, Backend 64,3 %, Hébergement 11,6 %, Algorithmie 100 % — pas d'IA embarquée dans le service) | Hébergeur VPS et prestataire paiement non encore sélectionnés (`8.1`–`8.7`, `2.8`), upload médias binaire (`5.1`–`5.2`, `6.4`) et parcours métier inscriptions/finances/boutique non encore implémentés. | `rgesn_2024_T0_rempli.xlsx` archivé sur l'espace partagé du binôme (à relire/valider par Matteo) |
 
 ## 4. État initial RGAA
 
@@ -32,8 +31,9 @@ Dès que les pages sont testables, conserver leur version avant les corrections 
 
 | Page / état | Date / SHA | Critère RGAA | Résultat et justification | Preuve |
 |---|---|---|---|---|
-| Accueil public | À renseigner | À renseigner | Non évalué | À renseigner |
-| Parcours central (pages à préciser) | À renseigner | À renseigner | Non évalué | À renseigner |
+| Accueil public `/` (Chrome, cache désactivé, sans contenu publié) | `17/12/2026` / `a066430` | Pré-évaluation WAVE + Ara (25 critères) | WAVE : `0` erreur, `1` erreur de contraste (`3.2`, *Very low contrast*), `4` alertes (`1` *Possible heading* sur `<p class="card-title">Le rugby au cœur de la ville</p>`, `3` *Redundant links*), score AIM `9,6/10`. Ara : critère `9.1` **Non conforme** (impact mineur, facile à corriger). | [Rapport Ara (lecture seule)](https://ara.numerique.gouv.fr/rapport/-pmxddOB2zYlDapl-rNNp), `ara_T0.csv` et captures WAVE archivés sur l'espace partagé du binôme |
+| `/equipes` et `/connexion` (Chrome, cache désactivé, comptes fictifs) | `17/12/2026` / `a066430` | Pré-évaluation WAVE + Ara (25 critères) | WAVE : `0` erreur, `0` erreur de contraste, `0` alerte (score AIM `10/10`). Ara : tous les critères applicables conformes. | Idem ([Rapport Ara](https://ara.numerique.gouv.fr/rapport/-pmxddOB2zYlDapl-rNNp)) |
+| Synthèse T0 (échantillon de 3 pages) | `17/12/2026` / `a066430` | Audit rapide Ara (25 critères) | **17 critères conformes sur 18 applicables** (`94,4 %`, 1 non conforme mineur, 0 bloquant, 7 non applicables). Ce résultat partiel (25 critères sur 3 pages à l'état T0) ne constitue pas une conformité RGAA globale. | `ara_T0.csv` et captures WAVE sur l'espace partagé du binôme |
 
 Ne jamais assimiler un score automatisé à une conformité RGAA globale. Si certaines pages n'existent pas, indiquer ce qui manque ; ne pas leur attribuer un score fictif.
 
@@ -43,10 +43,15 @@ Ajouter seulement les changements significatifs, avec une preuve réelle. Les pr
 
 | ID | Critère / constat | Action | Responsable | Statut | PR / SHA / preuve |
 |---|---|---|---|---|---|
-| NR-01 | État initial RGESN | Évaluer la conception et le socle actuels | À répartir | À faire | — |
-| NR-02 | Accessibilité | Auditer l'accueil et le parcours central | À répartir | À faire | — |
-| NR-03 | Sobriété | Mesurer ressources et requêtes sur les parcours retenus | À répartir | Proposé | — |
+| NR-01 | État initial RGESN | Évaluer la conception et le socle actuels | Théo (relecture Matteo) | Fait (T0 — à valider par Matteo) | `17/12/2026` / `a066430` (`rgesn_2024_T0_rempli.xlsx`) |
+| NR-02 | Accessibilité | Auditer l'accueil et le parcours testable (`/`, `/equipes`, `/connexion`) | Théo (relecture Matteo) | Fait (T0 — à valider par Matteo) | `17/12/2026` / `a066430` ([Rapport Ara](https://ara.numerique.gouv.fr/rapport/-pmxddOB2zYlDapl-rNNp), WAVE) |
+| NR-03 | Sobriété | Mesurer ressources et requêtes sur `/` (cache désactivé) : `17 requêtes`, `166 kB transférés`, `528 kB ressources`, `DOMContentLoaded 349 ms`, `Load 457 ms` | Théo | Fait (T0) | `17/12/2026` / `a066430` |
 | NR-04 | Usage IA | Collecter les données disponibles des deux étudiants | Les deux | À faire | Suivi privé |
+| NR-05 | RGAA `9.1`, `3.2` | Passer `<p class="card-title">` en `<h2>` et corriger le contraste sur `/` | Théo | À faire | — |
+| NR-06 | RGESN `6.1`, `6.3` | Activer explicitement `gzip` dans `nginx.conf` et formaliser un budget poids/requêtes | À répartir | À faire | — |
+| NR-07 | RGESN `5.1`, `5.2`, `6.4` | Contrôler format (WebP/JPEG/PNG), poids et dimensions des images lors du lot médias | Théo | À faire | — |
+| NR-08 | RGESN `7.2`, `5.8` | Prévoir la purge automatique des jetons expirés / outbox traités et la politique de conservation RGPD | Matteo | À faire | — |
+| NR-09 | RGESN `2.1`, `2.4`, `8.1`–`8.6` | Documenter les profils matériels/navigateurs cibles et intégrer des critères environnementaux (PUE/WUE/localisation France) au choix d'hébergement | Les deux | À faire | — |
 
 ## 6. Comparaison avant / après
 
@@ -54,9 +59,9 @@ Reprendre le même référentiel, les mêmes pages/états et critères autant qu
 
 | Indicateur | Initial (date/SHA) | Avant soutenance (date/SHA) | V1 finale | Limites / preuve |
 |---|---|---|---|---|
-| RGESN (score officiel) | Non mesuré | Non mesuré | Non mesuré | — |
-| RGAA (score selon méthode retenue) | Non mesuré | Non mesuré | Non mesuré | — |
-| Poids transféré / requêtes (complément proposé) | Non mesuré | Non mesuré | Non mesuré | — |
+| RGESN (score officiel) | `17/12/2026 (a066430)` : `49,65 % (35,75/72)` | Non mesuré | Non mesuré | `rgesn_2024_T0_rempli.xlsx` (hébergeur, paiement et médias non encore implémentés) |
+| RGAA (score selon méthode retenue) | `17/12/2026 (a066430)` : `17/18 (94,4 %)` (Ara 25 critères, 3 pages) + `1` err. contraste WAVE sur `/` | Non mesuré | Non mesuré | Audit rapide 25 critères sur 3 pages ([Rapport Ara](https://ara.numerique.gouv.fr/rapport/-pmxddOB2zYlDapl-rNNp)) ; non assimilable à une conformité globale |
+| Poids transféré / requêtes (complément proposé) | `17/12/2026 (a066430)` : `/` `166 kB transférés / 17 requêtes` (`528 kB` ressources) | Non mesuré | Non mesuré | Mesure Chrome cache désactivé (`DOMContentLoaded 349 ms`, `Load 457 ms`) |
 
 ## 7. Usage de l'IA — suivi pédagogique
 
@@ -64,7 +69,8 @@ Chaque étudiant conserve dans un espace privé les dates/périodes, outil et mo
 
 | Période | Outil/modèle | Entrée/sortie ou proxy | Source | Exact/estimé/inconnu |
 |---|---|---|---|---|
-| À renseigner en privé | — | — | — | — |
+| S1–S2 (côté Théo) | Consigné dans l'espace privé de Théo | Consolidation agrégée prévue avec Matteo avant le `25/01/2027` | Suivi privé (sans détail privé dans le dépôt) | Estimé / en cours |
+| Côté Matteo | À renseigner en privé | Consolidation agrégée prévue avant le `25/01/2027` | Suivi privé | — |
 
 Restituer les résultats agrégés et limites pour l'évaluation, sans masquer les usages requis par les consignes académiques.
 

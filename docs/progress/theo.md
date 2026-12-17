@@ -1,16 +1,26 @@
 # RCT — Journal Théo
 
-> Mis à jour le 16/12/2026 à partir des preuves Git et des commandes réellement exécutées.
+> Mis à jour le 17/12/2026 à partir des preuves Git et des commandes réellement exécutées.
 
 ## État actuel
 
-- Branche active : `feat/website-public-ui`, issue de `origin/dev` (`573ed92`).
-- Lot : `website` — Lot 2B : frontend public Next.js (Server Components, client SSR public, pages `/`, `/actualites`, `/actualites/[id]`, `/equipes`, `/partenaires`, SEO/sitemap et accessibilité clavier/mobile).
-- Tests exécutés : 32/32 tests frontend verts (11 fichiers Vitest + Testing Library), `eslint .` sans erreur ni avertissement, `next build` réussi sous Node `24.20.0`.
-- Correctif revue PR #10 (`[P2]`) : distinction explicite entre absence de configuration publiée (`site === null`, conservation des valeurs de repli neutres) et configuration publiée avec champs optionnels vides (`introduction`, `address`, `phone`, `publicEmail` à `null`, masqués sans réafficher les coordonnées par défaut), avec ajout d'un test dédié dans `frontend/src/app/page.test.tsx`.
-- Blocages : aucun blocage ; branche prête pour revue avant ouverture de PR vers `dev`.
+- Branche active : `docs/nr-t0-baseline`, issue de `origin/dev` (`a066430`).
+- État `dev` : PR #10 (`feat/website-public-ui`, Lot 2B `website`) fusionnée dans `dev` (`a066430`).
+- Lot en cours : documentation de l'état initial **T0 Numérique Responsable** (`docs/NUMERIQUE_RESPONSABLE.md`) sur `dev` (`a066430`) pour relecture/validation avec Matteo en vue de la restitution du 25/01/2027.
+- Blocages : aucun blocage ; validation attendue par Matteo sur les critères partagés et l'hébergement.
 
 ## Dernier bilan
+
+- Date : 17/12/2026 — Relevé initial T0 Numérique Responsable (`docs/NUMERIQUE_RESPONSABLE.md`).
+- Branche de départ : `docs/nr-t0-baseline` depuis `origin/dev` (`a066430`).
+- Réalisé :
+  - **RGESN 2024 (T0 sur `a066430`) :** score officiel `49,65 %` (`35,75 / 72`) via le tableur officiel mai 2024 (`rgesn_2024_T0_rempli.xlsx` archivé sur l'espace partagé du binôme).
+  - **RGAA (T0 sur `a066430`) :** pré-évaluation WAVE et audit rapide Ara (25 critères) sur `/`, `/equipes` et `/connexion` (`17/18` critères applicables conformes, soit `94,4 %`, critère `9.1` non conforme mineur et `1` erreur de contraste WAVE `3.2` sur `/`). Rapport partageable en lecture seule, `ara_T0.csv` et captures WAVE archivés sur l'espace partagé.
+  - **Mesure réseau `/` (cache désactivé) :** `17 requêtes`, `166 kB transférés`, `528 kB ressources`, `DOMContentLoaded 349 ms`, `Load 457 ms`.
+  - **Plan d'actions T1 :** formalisation des actions `NR-05` à `NR-09` dans `docs/NUMERIQUE_RESPONSABLE.md` et mention du suivi privé hebdomadaire S1–S2 (sans détail privé dans le dépôt).
+- Prochain lot : Lot 2C (upload binaire contrôlé `/media/...` et écrans d'administration du site public) + corrections T1 (`NR-05`, `NR-07`).
+
+## Bilan précédent (16/12/2026 — Lot 2B `website`, PR #10 fusionnée dans `dev`)
 
 - Date : 16/12/2026 — Lot 2B `website` (frontend public Next.js).
 - Branche de départ : `feat/website-public-ui` depuis `origin/dev` (`573ed92`).
