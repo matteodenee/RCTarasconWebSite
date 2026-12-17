@@ -54,6 +54,7 @@ class UserAccountEntity {
     String passwordHash() { return passwordHash; }
     boolean canSignIn() { return enabled && emailVerifiedAt != null; }
     void loggedIn(Instant now) { lastLoginAt = now; }
+    void disable() { enabled = false; }
 
     String email() {
         return email;

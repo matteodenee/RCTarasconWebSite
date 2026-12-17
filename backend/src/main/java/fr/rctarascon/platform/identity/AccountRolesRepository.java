@@ -20,4 +20,29 @@ class AccountRolesRepository {
                 ORDER BY r.code
                 """, String.class, accountId);
     }
+
+    void lockAdministrativeChanges() {
+        // All role mutations and account disables take this lock before reading any account.
+        jdbc.queryForObject("SELECT id FROM role WHERE code='DIRECTOR' FOR UPDATE", UUID.class);
+    }
+
+    List<UUID> directors() {
+        return jdbc.queryForList("""
+                SELECT ar.account_id FROM account_role ar JOIN role r ON r.id=ar.role_id
+                WHERE r.code='DIRECTOR'
+                """, UUID.class);
+    }
+
+    void replace(UUID accountId, java.util.Set<String> roles, UUID actor, java.time.Instant now) {
+        jdbc.update("""
+                DELETE FROM account_role WHERE account_id=?
+                AND role_id IN (SELECT id FROM role WHERE code IN ('SECRETARY', 'DIRECTOR'))
+                """, accountId);
+        for (String code : roles) {
+            jdbc.update("""
+                    INSERT INTO account_role (account_id, role_id, granted_at, granted_by)
+                    SELECT ?, id, ?, ? FROM role WHERE code=?
+                    """, accountId, java.sql.Timestamp.from(now), actor, code);
+        }
+    }
 }

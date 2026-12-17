@@ -36,6 +36,7 @@ class SessionAuthenticationTests {
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder encoder;
     @Autowired tools.jackson.databind.ObjectMapper json;
+    @Autowired AdministrativeRolesService administrativeRoles;
 
     @Test void foreignAuthenticatedPrincipalCannotReturnAnEmptyAccount() throws Exception {
         mvc.perform(get("/api/v1/auth/me")
@@ -154,6 +155,119 @@ class SessionAuthenticationTests {
     private void requireRoleSchema() {
         assertThat(jdbc.queryForObject("SELECT to_regclass('account_role') IS NOT NULL", Boolean.class))
             .as("persistent administrative role assignments are migrated").isTrue();
+    }
+
+    @Test void directorCanGrantAndRemoveRolesWithOwnPassword() throws Exception {
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        grantRole("DIRECTOR");
+        var session = login(new MockHttpSession());
+        var target = secondAccount();
+        mvc.perform(put("/api/v1/admin/accounts/{id}/roles", target).session(session).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(roleRequest("SECRETARY")))
+            .andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_role WHERE account_id=?", Integer.class, target)).isEqualTo(1);
+        mvc.perform(put("/api/v1/admin/accounts/{id}/roles", target).session(session).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(roleRequest("DIRECTOR")))
+            .andExpect(status().isNoContent());
+        mvc.perform(put("/api/v1/admin/accounts/{id}/roles", target).session(session).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"roles\":[],\"password\":\"Strong-passphrase-2026\"}"))
+            .andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_role WHERE account_id=?", Integer.class, target)).isZero();
+    }
+
+    @Test void lastDirectorCannotBeRemovedOrDisabled() throws Exception {
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        grantRole("DIRECTOR");
+        var session = login(new MockHttpSession());
+        var actor = jdbc.queryForObject("SELECT id FROM user_account", UUID.class);
+        mvc.perform(put("/api/v1/admin/accounts/{id}/roles", actor).session(session).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(roleRequest("SECRETARY")))
+            .andExpect(status().isConflict());
+        mvc.perform(post("/api/v1/admin/accounts/{id}/disable", actor).session(session).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"Strong-passphrase-2026\"}"))
+            .andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("SELECT enabled FROM user_account WHERE id=?", Boolean.class, actor)).isTrue();
+    }
+
+    @Test void roleMutationRequiresDirectorCsrfAndPasswordAndEligibleTarget() throws Exception {
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        var session = login(new MockHttpSession());
+        var target = secondAccount();
+        mvc.perform(put("/api/v1/admin/accounts/{id}/roles", target).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(roleRequest("DIRECTOR"))).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/v1/admin/accounts/{id}/roles", target).session(session).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(roleRequest("DIRECTOR"))).andExpect(status().isForbidden());
+        jdbc.update("INSERT INTO account_role SELECT id, (SELECT id FROM role WHERE code='DIRECTOR'), now(), NULL FROM user_account WHERE email='alice@example.org'");
+        mvc.perform(put("/api/v1/admin/accounts/{id}/roles", target).session(session)
+            .contentType(MediaType.APPLICATION_JSON).content(roleRequest("DIRECTOR"))).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/admin/accounts/{id}/roles", target).session(session).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"roles\":[\"DIRECTOR\"],\"password\":\"wrong\"}"))
+            .andExpect(status().isForbidden());
+        jdbc.update("UPDATE user_account SET email_verified_at=NULL WHERE id=?", target);
+        mvc.perform(put("/api/v1/admin/accounts/{id}/roles", target).session(session).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(roleRequest("DIRECTOR"))).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_role WHERE account_id=?", Integer.class, target)).isZero();
+    }
+
+    private UUID secondAccount() {
+        var member = UUID.randomUUID();
+        var account = UUID.randomUUID();
+        jdbc.update("""
+            INSERT INTO member VALUES (?, 'Bob', 'Test', 'bob', 'test', NULL,
+            'bob@example.org', 'ACTIVE', 'VERIFIED', 'STAFF', now(), now())
+            """, member);
+        jdbc.update("""
+            INSERT INTO user_account (id, member_id, email, password_hash, email_verified_at, enabled, created_at)
+            VALUES (?, ?, 'bob@example.org', ?, now(), true, now())
+            """, account, member, encoder.encode("Strong-passphrase-2026"));
+        return account;
+    }
+
+    @Test void simultaneousDirectorRemovalsLeaveOneActiveDirector() throws Exception {
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        var first = jdbc.queryForObject("SELECT id FROM user_account", UUID.class);
+        var second = secondAccount();
+        assertThat(jdbc.update("""
+            INSERT INTO account_role (account_id, role_id, granted_at)
+            SELECT a.id, r.id, now() FROM user_account a CROSS JOIN role r WHERE r.code='DIRECTOR'
+            """)).isEqualTo(2);
+        var ready = new java.util.concurrent.CountDownLatch(2);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        try (var executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var results = new java.util.ArrayList<java.util.concurrent.Future<Boolean>>();
+            for (var id : java.util.List.of(first, second)) {
+                results.add(executor.submit(() -> {
+                    ready.countDown();
+                    if (!start.await(10, java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("Start timeout");
+                    try {
+                        administrativeRoles.replace(id, id, java.util.Set.of(), "Strong-passphrase-2026");
+                        return true;
+                    } catch (fr.rctarascon.platform.shared.web.BusinessConflictException expected) {
+                        return false;
+                    }
+                }));
+            }
+            assertThat(ready.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            int successful = 0;
+            for (var result : results) if (result.get(15, java.util.concurrent.TimeUnit.SECONDS)) successful++;
+            assertThat(successful).isEqualTo(1);
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_role ar JOIN role r ON r.id=ar.role_id WHERE r.code='DIRECTOR'", Integer.class)).isEqualTo(1);
+    }
+
+    @Test void serviceRechecksRevokedDirectorRatherThanTrustingSessionRole() {
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        var actor = jdbc.queryForObject("SELECT id FROM user_account", UUID.class);
+        var target = secondAccount();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+            administrativeRoles.replace(actor, target, java.util.Set.of("DIRECTOR"), "Strong-passphrase-2026"))
+            .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_role", Integer.class)).isZero();
+    }
+
+    private String roleRequest(String role) {
+        return "{\"roles\":[\"" + role + "\"],\"password\":\"Strong-passphrase-2026\"}";
     }
 
     private void grantRole(String code) {
