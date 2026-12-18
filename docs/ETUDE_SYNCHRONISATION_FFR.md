@@ -10,7 +10,8 @@
 
 La synchronisation est **techniquement faisable**, mais elle n'est **pas autorisable en production en l'état des informations publiques**.
 
-- Mon Club House expose des pages publiques contenant les calendriers, résultats et classements, ainsi que quelques endpoints JSON anonymes.
+- Mon Club House expose des pages publiques contenant les calendriers, résultats et classements, quelques endpoints JSON anonymes et, surtout, un export iCalendar officiel accessible depuis le bouton « Ajouter à mon calendrier ».
+- Le flux `GET /ical/poule?id=72930` fournit proprement les 90 rencontres de la poule, leurs identifiants, dates, équipes, lieux et liens. Il ne contient ni scores ni classement.
 - Les collections JSON détaillées utilisées par le site pour les rencontres et classements sont protégées : un appel anonyme retourne `403 FORBIDDEN`.
 - Les pages publiques embarquent toutefois les mêmes données dans le rendu serveur Next.js. Un parseur est donc réalisable, comme le démontre le connecteur open source `scx_rugby_ffr`, mais il serait fragile face aux changements de rendu.
 - Le fichier `robots.txt` interdit l'exploration automatisée des pages de matchs, calendriers et classements. Les CGU FFR encadrent en outre la reproduction et l'exploitation des bases de résultats, classements et calendriers.
@@ -19,9 +20,10 @@ La synchronisation est **techniquement faisable**, mais elle n'est **pas autoris
 **Décision proposée :**
 
 1. conserver cette fonction en P3 et ne pas interrompre les développements P1/P2 ;
-2. demander à la FFR une autorisation écrite et, de préférence, un accès API documenté ;
-3. préparer seulement un prototype hors production à partir de réponses figées et anonymisées ;
-4. conserver les matchs locaux comme source servie au site et la gestion manuelle comme solution toujours disponible.
+2. utiliser l'export iCalendar officiel comme candidat prioritaire pour le calendrier, après confirmation du droit de republication sur le site RCT ;
+3. demander à la FFR une autorisation écrite et, de préférence, un accès API documenté pour les scores et classements ;
+4. préparer seulement un prototype hors production à partir du flux iCalendar et de réponses figées ;
+5. conserver les matchs locaux comme source servie au site et la gestion manuelle comme solution toujours disponible.
 
 Le statut de licence FFR des membres reste entièrement manuel : cette étude concerne uniquement les rencontres, résultats et classements publics.
 
@@ -59,6 +61,44 @@ Ces endpoints ont répondu sans cookie ni jeton lors du test du 17 décembre 202
 | `GET /monclub/saison` | saison courante | `max-age=7200`, `s-maxage=14400` | pas de filtre club |
 | `GET /monclub/allmatches/{YYYY-MM-DD}` | rencontres nationales d'une date | `max-age=120`, `s-maxage=300` | réponse vide le jour du test ; pas d'API saison/club démontrée |
 | `GET /monclub/live_full` | scores en direct | `max-age=60`, `s-maxage=90` | réponse vide hors rencontre en direct ; pas un calendrier |
+| `GET /ical/poule?id={pouleId}` | export iCalendar officiel d'une poule | `max-age=300`, `s-maxage=600`, `ETag` | calendrier uniquement ; aucun score ni classement |
+
+#### Export iCalendar officiel
+
+Le bouton « Ajouter à mon calendrier » de la page de qualification pointe explicitement vers :
+
+```http
+GET https://api-web.monclubhouse.ffr.fr/ical/poule?id=72930
+Accept: text/calendar
+```
+
+La réponse testée le 18 décembre 2026 est publique, sans cookie ni jeton, et contient :
+
+- `Content-Type: text/calendar; charset=utf-8` ;
+- `PRODID:-//FFR-MonClubHouse//FR` ;
+- `REFRESH-INTERVAL;VALUE=DURATION:PT5M` et `X-PUBLISHED-TTL:PT5M` ;
+- 90 événements, chacun avec `UID`, date de début et de fin, équipes, lieu, statut et URL de la fiche du match ;
+- un `ETag` et un cache CDN de 5 à 10 minutes.
+
+Exemple simplifié pour le RC Tarascon :
+
+```ics
+BEGIN:VEVENT
+SUMMARY:RC Tarascon - Le XV Saint Remois | Régionale 3 - Championnat Territorial
+DTSTART;TZID=Europe/Paris:20260913T151500
+DTEND;TZID=Europe/Paris:20260913T171500
+LOCATION:STADE DE LA PROVENCALE - Boulevard Alphonse Daudet, 13150 Tarascon
+URL:https://monclubhouse.ffr.fr/.../match/1594641
+STATUS:CONFIRMED
+UID:dc08cbae-8fff-5725-afcd-534265c243ed
+END:VEVENT
+```
+
+Le flux couvre toute la poule : le backend RCT devra filtrer les événements contenant le RC Tarascon et exclure les entrées « Club Exempt » selon une règle explicite. L'identifiant de match peut être extrait de l'URL ; le `UID` iCalendar fournit une seconde identité stable pour l'événement.
+
+Une anomalie a été observée : le champ `SOURCE` du calendrier déclare `https://api-web.monclubhouse.ffr.fr/ical/poule/72930`, mais cette forme retourne actuellement `404 ROUTE_NOT_FOUND`. Seule la forme réellement liée par l'interface, avec `?id=72930`, a répondu correctement. Il faut donc conserver l'URL de téléchargement comme configuration et tester périodiquement sa validité.
+
+Ce flux est la source publique la plus officielle et la plus stable trouvée pour le **calendrier**. Il ne constitue pas une API JSON et ne fournit ni résultat, ni score, ni classement.
 
 Exemple simplifié de `GET /monclub/saisons` :
 
@@ -92,7 +132,7 @@ Exemple observé de `GET /monclub/live_full` :
 }
 ```
 
-Ces réponses confirment l'existence de JSON public, mais **ne suffisent pas** à synchroniser de manière fiable toute la saison du RC Tarascon.
+Ces réponses confirment l'existence de JSON public. Avec l'export iCalendar, elles permettent de récupérer de manière structurée les rencontres planifiées de la poule, mais **ne suffisent pas** à synchroniser les résultats et le classement.
 
 ### 3.2 Collections JSON utilisées par le site, mais non anonymes
 
@@ -183,6 +223,8 @@ Le classement est une photographie datée et changera au fil de la saison. Le no
 
 **Résultat du test :** la récupération ponctuelle est réalisable ; l'existence d'un endpoint anonyme et stable permettant de récupérer toute la saison du club n'est pas démontrée.
 
+**Complément du 18 décembre 2026 :** l'export iCalendar officiel permet bien de récupérer les 90 événements de la poule `72930`, dont les rencontres du RC Tarascon. Il démontre une voie stable pour le calendrier de cette équipe senior, mais pas pour les autres équipes du club ni pour les scores et classements.
+
 ## 5. Étude du connecteur `scx_rugby_ffr`
 
 Le connecteur SPIP [`scx_rugby_ffr`](https://plugins.spip.net/scx_rugby_ffr.html?compatible_spip=4.4) est publié sous licence GPL-3.0-or-later. Le [dépôt source](https://git.spip.net/spip-contrib-extensions/scx_rugby_ffr) étudié était au commit `0a62cd2319ef70701e51acbf8cd3d94ec98fd735`. La version distribuée `0.1.9`, datée du 22 novembre 2026, est indiquée « en développement ».
@@ -237,6 +279,8 @@ La recherche n'a pas trouvé de documentation publique précisant :
 - les droits de republication, d'attribution et de conservation ;
 - les droits sur les logos et autres médias.
 
+Les recherches ciblées sur les domaines FFR, les catalogues publics et les chemins usuels `Swagger`/`OpenAPI` n'ont révélé aucun portail développeur public. Le sous-domaine officiel `api-agregateur.ffr.fr` existe, mais sa racine répond seulement « Nothing here... » et les chemins usuels de documentation retournent `404`. Des documents FFR mentionnent des API entre la Fédération et ses partenaires, sans indiquer qu'elles sont ouvertes aux clubs ou aux développeurs tiers.
+
 ### 6.3 Questions à adresser à la FFR
 
 Avant toute connexion de production, demander par écrit à `support.digital@ffr.fr`, avec copie possible à `monclubhouse@ffr.fr` :
@@ -253,6 +297,7 @@ Avant toute connexion de production, demander par écrit à `support.digital@ffr
 
 | Option | Robustesse | Conformité actuelle | Décision |
 |---|---:|---:|---|
+| Export iCalendar officiel de la poule | forte pour dates, équipes et lieux | fonctionnalité publique prévue pour l'abonnement ; republication à confirmer | **recommandé pour le calendrier** |
 | API officielle avec identifiants dédiés | forte si contrat versionné | à obtenir | **recommandée** |
 | Parseur des pages publiques autorisé explicitement | moyenne à faible | autorisation absente, `robots.txt` défavorable | repli éventuel |
 | Réutilisation d'une clé trouvée dans la configuration publique | faible | non documentée et non autorisée | **rejetée** |
@@ -280,6 +325,7 @@ flowchart LR
 
 Définir un port applicatif `FfrMatchSource`, indépendant du transport :
 
+- `FfrIcalendarSource` pour les rencontres planifiées de la poule, avec requêtes conditionnelles `If-None-Match` ;
 - `AuthorizedFfrApiClient` si la FFR fournit un contrat officiel ;
 - `AuthorizedFfrPageParser` uniquement si la FFR autorise explicitement le parcours des pages ;
 - un adaptateur de fixtures locales pour les tests et le prototype hors ligne.
@@ -379,4 +425,4 @@ Ce travail ne commence qu'une fois les lots P1/P2 prioritaires suffisamment stab
 
 ## 11. Conclusion
 
-Le test prouve que les données du RC Tarascon sont récupérables et structurables. Il ne prouve ni la stabilité d'une API publique de calendrier ni le droit d'automatiser cette récupération. La voie soutenable est donc une synchronisation backend découplée, cachée, idempotente et désactivable, conditionnée par un accord FFR. La base locale et le parcours manuel restent l'autorité opérationnelle lorsque la source FFR est absente, en retard ou indisponible.
+Le test prouve qu'un export officiel et structuré existe pour le calendrier de la poule du RC Tarascon. Il ne fournit pas les scores et classements, et aucune API publique documentée couvrant ces données n'a été trouvée. La voie soutenable est donc une synchronisation backend découplée : iCalendar pour les rencontres planifiées, puis API autorisée ou saisie manuelle pour les résultats. La base locale et le parcours manuel restent l'autorité opérationnelle lorsque la source FFR est absente, en retard ou indisponible.
