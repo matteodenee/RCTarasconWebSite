@@ -19,6 +19,13 @@ class AdministrativeRolesController {
 
     AdministrativeRolesController(AdministrativeRolesService service) { this.service = service; }
 
+    @GetMapping("/{accountId}")
+    ResponseEntity<AdministrativeRolesService.AccountAccess> inspect(
+            @AuthenticationPrincipal AccountPrincipal actor, @PathVariable UUID accountId) {
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(service.inspect(actor.accountId(), accountId));
+    }
+
     @PutMapping("/{accountId}/roles")
     ResponseEntity<Void> roles(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable UUID accountId,
             @Valid @RequestBody RoleChange request) {

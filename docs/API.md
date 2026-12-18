@@ -141,6 +141,7 @@ SMTP ne garantit pas l'exactement-une-fois après une interruption survenue entr
 acquittement en base : un renvoi éventuel contient le même lien à usage unique.
 
 Mutations administratives côté serveur (interface et procédure initiale/secours encore à développer) :
+- `GET /admin/accounts/{accountId}` : lecture réservée au directeur d'un identifiant exact, sans annuaire ni recherche par identité. Réponse `200` limitée à `accountId`, `email`, `enabled`, `eligible` et `roles` administratifs ; `Cache-Control: no-store`. Les droits de l'auteur sont relus côté serveur ; `401` sans session, `403` sans rôle directeur, `404` si cible absente. Aucun dossier membre, mot de passe ni donnée familiale exposé. L'éligibilité affichée est indicative : chaque mutation la contrôle à nouveau dans sa transaction.
 - `PUT /admin/accounts/{accountId}/roles` : `{ "roles": ["SECRETARY", "DIRECTOR"], "password": "mot de passe du directeur auteur" }` ; remplace uniquement les rôles administratifs, une liste vide les retire. USER reste dérivé, jamais attribuable par cette route.
 - `POST /admin/accounts/{accountId}/disable` : `{ "password": "mot de passe du directeur auteur" }`.
 - Réponse `204`, CSRF obligatoire ; auteur non directeur ou confirmation incorrecte : `403` ; cible introuvable : `404` ; cible inéligible ou dernier directeur actif : `409` ; saisie invalide : `400`.

@@ -35,6 +35,20 @@ public class AdministrativeRolesService {
         this.outbox = outbox;
     }
 
+    @Transactional(readOnly = true)
+    public AccountAccess inspect(UUID actorId, UUID targetId) {
+        var actor = account(actorId);
+        if (!eligible(actor) || !roles.administrativeRoles(actorId).contains("DIRECTOR")) {
+            throw new AccessDeniedException("Administrative action denied.");
+        }
+        var target = account(targetId);
+        return new AccountAccess(target.id(), target.email(), target.enabled(), eligible(target),
+                roles.administrativeRoles(targetId));
+    }
+
+    public record AccountAccess(UUID accountId, String email, boolean enabled, boolean eligible,
+                                java.util.List<String> roles) {}
+
     @Transactional
     public void replace(UUID actorId, UUID targetId, Set<String> requested, String password) {
         if (requested == null || !Set.of("SECRETARY", "DIRECTOR").containsAll(requested)) {

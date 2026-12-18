@@ -348,6 +348,31 @@ class SessionAuthenticationTests {
         assertThat(mail.body()).contains("désactivé").doesNotContain("Strong-passphrase", "password_hash");
     }
 
+    @Test void directorCanInspectOnlyMinimalAccountAccessDetails() throws Exception {
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        grantRole("DIRECTOR");
+        var target = secondAccount();
+        var session = login(new MockHttpSession());
+        var response = mvc.perform(get("/api/v1/admin/accounts/" + target).session(session))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")))
+            .andExpect(jsonPath("$.accountId").value(target.toString()))
+            .andExpect(jsonPath("$.email").value("bob@example.org"))
+            .andExpect(jsonPath("$.enabled").value(true))
+            .andExpect(jsonPath("$.eligible").value(true))
+            .andExpect(jsonPath("$.roles").isEmpty()).andReturn().getResponse();
+        assertThat(json.readTree(response.getContentAsString()).size()).isEqualTo(5);
+        mvc.perform(get("/api/v1/admin/accounts/" + UUID.randomUUID()).session(session))
+            .andExpect(status().isNotFound());
+        jdbc.update("UPDATE user_account SET enabled=false WHERE id=?", target);
+        mvc.perform(get("/api/v1/admin/accounts/" + target).session(session))
+            .andExpect(jsonPath("$.eligible").value(false));
+        jdbc.update("DELETE FROM account_role");
+        mvc.perform(get("/api/v1/admin/accounts/" + target).session(session))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/admin/accounts/" + target)).andExpect(status().isUnauthorized());
+    }
+
     private void grantRole(String code) {
         assertThat(jdbc.update("""
             INSERT INTO account_role (account_id, role_id, granted_at)
