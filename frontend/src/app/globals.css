@@ -214,8 +214,8 @@ h2 { font-size: clamp(1.7rem, 5vw, 2.75rem); }
 }
 .section-heading { max-width: 46rem; }
 .section-heading .eyebrow,
-.contact-section .eyebrow,
 .private-card .eyebrow { color: var(--red); }
+.contact-section .eyebrow { color: var(--red-dark); }
 .section-heading > p:last-child { color: var(--muted); font-size: 1.05rem; margin-bottom: 0; }
 
 .feature-grid,

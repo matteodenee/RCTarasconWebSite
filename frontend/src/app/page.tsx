@@ -78,7 +78,7 @@ export default async function Home() {
             ) : null}
             <aside className="hero-card" aria-label="Informations essentielles">
               <p className="card-kicker">RC Tarascon</p>
-              <p className="card-title">Le rugby au cœur de la ville</p>
+              <h2 className="card-title">Le rugby au cœur de la ville</h2>
               <dl>
                 <div>
                   <dt>Ville</dt>

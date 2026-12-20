@@ -37,6 +37,9 @@ describe("public home page", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Bienvenue au Rugby Club Tarascon" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Le rugby au cœur de la ville" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Boulevard Alphonse Daudet/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /accéder à mon espace/i })).toHaveAttribute(
       "href",
