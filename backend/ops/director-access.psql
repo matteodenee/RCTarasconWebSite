@@ -1,0 +1,15 @@
+\set ON_ERROR_STOP on
+\prompt 'Existing verified account UUID: ' target_account
+\prompt 'Mode (bootstrap or recovery): ' operation_mode
+\prompt 'Approval ticket reference (no personal data): ' approval_reference
+\prompt 'Type GRANT DIRECTOR to confirm: ' confirmation
+BEGIN;
+SET LOCAL lock_timeout = '10s';
+SET LOCAL statement_timeout = '30s';
+SELECT set_config('rct.target_account', :'target_account', true),
+       set_config('rct.operation_mode', :'operation_mode', true),
+       set_config('rct.approval_reference', :'approval_reference', true),
+       set_config('rct.confirmation', :'confirmation', true);
+\ir director-grant.sql
+COMMIT;
+\echo 'Operation committed. Verify the audit and the target session; no password was changed.'

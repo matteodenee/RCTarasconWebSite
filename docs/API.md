@@ -140,13 +140,16 @@ espacées exponentiellement, limitées à huit ; un échec final reste visible d
 SMTP ne garantit pas l'exactement-une-fois après une interruption survenue entre l'envoi et son
 acquittement en base : un renvoi éventuel contient le même lien à usage unique.
 
-Mutations administratives côté serveur (interface et procédure initiale/secours encore à développer) :
+Gestion des accès administratifs (interface `/admin/comptes`, accessible depuis « Mon compte » aux directeurs) :
 - `GET /admin/accounts/{accountId}` : lecture réservée au directeur d'un identifiant exact, sans annuaire ni recherche par identité. Réponse `200` limitée à `accountId`, `email`, `enabled`, `eligible` et `roles` administratifs ; `Cache-Control: no-store`. Les droits de l'auteur sont relus côté serveur ; `401` sans session, `403` sans rôle directeur, `404` si cible absente. Aucun dossier membre, mot de passe ni donnée familiale exposé. L'éligibilité affichée est indicative : chaque mutation la contrôle à nouveau dans sa transaction.
 - `PUT /admin/accounts/{accountId}/roles` : `{ "roles": ["SECRETARY", "DIRECTOR"], "password": "mot de passe du directeur auteur" }` ; remplace uniquement les rôles administratifs, une liste vide les retire. USER reste dérivé, jamais attribuable par cette route.
 - `POST /admin/accounts/{accountId}/disable` : `{ "password": "mot de passe du directeur auteur" }`.
 - Réponse `204`, CSRF obligatoire ; auteur non directeur ou confirmation incorrecte : `403` ; cible introuvable : `404` ; cible inéligible ou dernier directeur actif : `409` ; saisie invalide : `400`.
 - Les mutations sont sérialisées sous verrou transactionnel commun avant relecture des droits. Un changement effectif inscrit son audit et ses notifications outbox dans la même transaction. Une répétition sans changement n’ajoute ni audit ni notification. Auteur et cible sont informés (un seul événement destinataire si identiques), y compris la cible désactivée. Les mots de passe ne figurent pas dans ces événements.
 - L'envoi SMTP reste asynchrone et au moins une fois en cas de panne après envoi, selon les limites de reprise ci-dessus ; sa défaillance n'annule pas les droits déjà enregistrés.
+- Les confirmations administratives partagent une limite par adresse IP et par minute, indépendante de la cible et de l'action (même seuil configuré que les tentatives de connexion, 5 par défaut). Réponse `429` et `Retry-After` au-delà ; compteur local à l'instance, proxy de confiance nécessaire.
+- Le formulaire présente le compte et les rôles avant confirmation ; le mot de passe n'est conservé ni en état React ni dans le stockage navigateur et son champ est vidé dès l'envoi. Après mutation, les droits de session sont relus. L'identifiant exact du compte est disponible sur l'écran de connexion authentifié ; aucun annuaire de licenciés n'est ajouté.
+- Premier directeur/secours : procédure opérateur explicite dans `backend/ops/README.md` et `director-access.psql`, jamais une migration ni un hook de démarrage. Compte déjà activé, email vérifié, membre ACTIVE/VERIFIED, ticket d'autorisation et confirmation obligatoires ; verrou commun, attribution/audit/outbox atomiques. Aucun compte réel préconfiguré, aucun mot de passe modifié. Le mode secours nécessite une vérification humaine de l'indisponibilité des directeurs.
 
 La validation secrétaire et l'émission administrative des invitations restent à développer.
 

@@ -373,6 +373,71 @@ class SessionAuthenticationTests {
         mvc.perform(get("/api/v1/admin/accounts/" + target)).andExpect(status().isUnauthorized());
     }
 
+    @Test void technicalBootstrapIsExplicitEligibleAuditedAndIdempotent() throws Exception {
+        var target = secondAccount();
+        technicalGrant(target, "bootstrap", "TICKET-2026-001");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_role WHERE account_id=?", Integer.class, target)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE actor_account_id IS NULL AND details->>'approvalReference'='TICKET-2026-001'", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event", Integer.class)).isEqualTo(1);
+        technicalGrant(target, "recovery", "TICKET-2026-002");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log", Integer.class)).isEqualTo(1);
+    }
+
+    @Test void technicalGrantRejectsInvalidTargetAndBootstrapWithExistingDirector() throws Exception {
+        var actor = jdbc.queryForObject("SELECT id FROM user_account", UUID.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> technicalGrant(actor, "bootstrap", "TICKET-2026-003"))
+            .isInstanceOf(org.springframework.dao.DataAccessException.class);
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        grantRole("DIRECTOR");
+        var target = secondAccount();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> technicalGrant(target, "bootstrap", "TICKET-2026-004"))
+            .isInstanceOf(org.springframework.dao.DataAccessException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> technicalGrant(target, "recovery", ""))
+            .isInstanceOf(org.springframework.dao.DataAccessException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log", Integer.class)).isZero();
+        technicalGrant(target, "recovery", "TICKET-2026-005");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_role", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event", Integer.class)).isEqualTo(2);
+    }
+
+    private void technicalGrant(UUID target, String mode, String reference) throws Exception {
+        var script = java.nio.file.Files.readString(java.nio.file.Path.of("ops/director-grant.sql"));
+        new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(status -> {
+            jdbc.queryForObject("SELECT set_config('rct.target_account', ?, true)", String.class, target.toString());
+            jdbc.queryForObject("SELECT set_config('rct.operation_mode', ?, true)", String.class, mode);
+            jdbc.queryForObject("SELECT set_config('rct.approval_reference', ?, true)", String.class, reference);
+            jdbc.queryForObject("SELECT set_config('rct.confirmation', 'GRANT DIRECTOR', true)", String.class);
+            jdbc.execute(script);
+        });
+    }
+
+    @Test void technicalGrantRollsBackAssignmentAuditAndNotificationsTogether() throws Exception {
+        var target = secondAccount();
+        new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(status -> {
+            try { technicalGrant(target, "bootstrap", "TICKET-2026-006"); }
+            catch (Exception failure) { throw new IllegalStateException(failure); }
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log", Integer.class)).isEqualTo(1);
+            status.setRollbackOnly();
+        });
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_role", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_event", Integer.class)).isZero();
+    }
+
+    @Test void secretaryCannotReadOrMutateAdministrativeAccess() throws Exception {
+        jdbc.update("UPDATE member SET validation_status='VERIFIED'");
+        grantRole("SECRETARY");
+        var target = secondAccount();
+        var session = login(new MockHttpSession());
+        mvc.perform(get("/api/v1/admin/accounts/" + target).session(session)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/admin/accounts/{id}/roles", target).session(session).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(roleRequest("DIRECTOR"))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/admin/accounts/{id}/disable", target).session(session).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"Strong-passphrase-2026\"}"))
+            .andExpect(status().isForbidden());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log", Integer.class)).isZero();
+    }
+
     private void grantRole(String code) {
         assertThat(jdbc.update("""
             INSERT INTO account_role (account_id, role_id, granted_at)
