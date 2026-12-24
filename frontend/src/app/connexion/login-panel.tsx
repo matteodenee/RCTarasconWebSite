@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { AuthApiError, postAuth } from "@/lib/auth-api";
 
-type Account = { email: string; validationStatus: string; roles: string[] };
+type Account = { accountId: string; email: string; validationStatus: string; roles: string[] };
 
 export function LoginPanel() {
   const [account, setAccount] = useState<Account | null>(null);
@@ -69,6 +69,8 @@ export function LoginPanel() {
     {error && <div role="alert" id="login-error" className="form-feedback error">{error}</div>}
     {account ? <section aria-label="Mon compte">
       <p role="status">Vous êtes connecté : {account.email}.</p>
+      <p className="account-access">Identifiant de votre compte : {account.accountId}</p>
+      {account.roles.includes("DIRECTOR") && <p><Link href="/admin/comptes">Gérer les accès administratifs</Link></p>}
       <p>{account.roles.includes("USER")
         ? "Votre profil est validé. Les autres fonctionnalités de votre espace seront disponibles progressivement."
         : "Votre compte reste limité dans l’attente de validation par le secrétariat. Aucun dossier de licencié n’est accessible."}</p>

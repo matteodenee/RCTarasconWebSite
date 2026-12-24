@@ -28,6 +28,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class HealthEndpointSecurityTests {
 
     @MockitoBean
+    private AdministrativeRolesService administrativeRolesService;
+
+    @MockitoBean
     private AccountSessions accountSessions;
 
     @MockitoBean

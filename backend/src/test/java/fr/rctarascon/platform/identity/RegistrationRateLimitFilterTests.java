@@ -12,6 +12,18 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 class RegistrationRateLimitFilterTests {
 
+    @Test void administrativePasswordAttemptsShareOneBoundAcrossTargetsAndActions() throws Exception {
+        var filter = new RegistrationRateLimitFilter(2, Clock.fixed(Instant.parse("2026-12-10T12:00:00Z"), ZoneOffset.UTC));
+        for (int attempt = 0; attempt < 3; attempt++) {
+            var request = new MockHttpServletRequest(attempt == 1 ? "POST" : "PUT",
+                "/api/v1/admin/accounts/" + java.util.UUID.randomUUID() + (attempt == 1 ? "/disable" : "/roles"));
+            request.setRemoteAddr("192.0.2.12");
+            var response = new MockHttpServletResponse();
+            filter.doFilter(request, response, new MockFilterChain());
+            assertThat(response.getStatus()).isEqualTo(attempt < 2 ? 200 : 429);
+        }
+    }
+
     @Test
     void loginAttemptsAreAlsoBounded() throws Exception {
         var filter = new RegistrationRateLimitFilter(
