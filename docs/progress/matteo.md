@@ -4,6 +4,8 @@
 
 ## État actuel
 
+- Revue PR Théo [#14](https://github.com/matteodenee/RCTarasconWebSite/pull/14) du 27/12, tête `2f6ce02f5c275c11247907aa66c495161a5773a2` : titre h2 et contraste contact examinés, aucun défaut applicatif bloquant confirmé. Sur archive isolée du SHA, Node 24.20.0 : 32 tests frontend, lint et build réussis ; contraste `#711010`/`#f2c230` calculé à 7,03:1 ; Chromium 375/1280 px : titre, clavier/lien d'évitement, reflow et absence d'erreur JS vérifiés. Revue `PRR_kwDOWBxUFc8AAAABhNR_GA` publiée en commentaire. Aucun job CI sur cette tête : le workflow de la branche ne cible pas `dev-next`, celui de la base oui. Mise à jour de la branche et CI verte demandées à Théo. **Aucune approbation ni fusion** ; reprendre la revue du nouveau SHA et les trois jobs avant fusion, conformément à la demande explicite de Matteo.
+
 - Publication 27/12 : PR [#15](https://github.com/matteodenee/RCTarasconWebSite/pull/15), `feat/member-validation` → `dev-next`, code vérifié `01bc0be329c587a3a638e3891bcef78c2a90dc31`. Statut **en revue**, CI et revue croisée humaine attendues, aucune fusion. Branche et worktree conservés pour les retours ; prochaine action : corrections actionnables de #15, puis invitations après intégration des dépendances.
 
 - Checkpoint 27/12 — lot validation des nouveaux membres implémenté sur `feat/member-validation`, base `6d7a0a7`, plan approuvé `9a6ffa9`, worktree `project-bootstrap`. Routes Sec/Dir minimales paginées, décisions VERIFIED/REJECTED idempotentes, verrous et audit/outbox atomiques, notification au compte lié, UI privée avec confirmation et focus. Aucun nouveau modèle/migration, rôle ou rattachement implicite ; email et activation restent indépendants.
