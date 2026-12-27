@@ -4,6 +4,8 @@
 
 ## État actuel
 
+- Publication 27/12 : PR [#15](https://github.com/matteodenee/RCTarasconWebSite/pull/15), `feat/member-validation` → `dev-next`, code vérifié `01bc0be329c587a3a638e3891bcef78c2a90dc31`. Statut **en revue**, CI et revue croisée humaine attendues, aucune fusion. Branche et worktree conservés pour les retours ; prochaine action : corrections actionnables de #15, puis invitations après intégration des dépendances.
+
 - Checkpoint 27/12 — lot validation des nouveaux membres implémenté sur `feat/member-validation`, base `6d7a0a7`, plan approuvé `9a6ffa9`, worktree `project-bootstrap`. Routes Sec/Dir minimales paginées, décisions VERIFIED/REJECTED idempotentes, verrous et audit/outbox atomiques, notification au compte lié, UI privée avec confirmation et focus. Aucun nouveau modèle/migration, rôle ou rattachement implicite ; email et activation restent indépendants.
   - Vérifications finales : Java 21/PostgreSQL 17 sous Docker, `mvn -q test` : **100 tests, zéro échec/erreur/ignoré**. Node 24.20.0 : **49 tests**, lint et build réussis ; un avertissement ESLint non bloquant sur le compteur de requêtes au cleanup, aucune règle désactivée. Le typage d'un mock ajouté a été corrigé après échec du build, puis tous les contrôles relancés avec succès.
   - Recette intégrée réelle Chromium/backend/PostgreSQL jetables : connexion secrétaire, validation/refus, état de l'utilisateur relu, révocation d'accès, clavier, focus confirmation/annulation, reflow 375/1280 et captures inspectées, aucun stockage navigateur ni erreur JS. SMTP désactivé, données fictives uniquement. Pas de conformité RGAA globale revendiquée.
