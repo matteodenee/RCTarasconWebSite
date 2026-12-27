@@ -1,6 +1,6 @@
 # Validation des nouveaux membres — plan du lot
 
-> Exécution : superpowers:executing-plans, dans la session principale, sans sous-agent. Plan à relire avant implémentation.
+> Plan approuvé le 27/12/2026. Exécution dans la session principale, sans sous-agent.
 
 ## Conception confirmée le 25/12/2026
 
@@ -70,4 +70,10 @@ Parcours : accès réservé au personnel, liste paginée → consultation d'une 
 
 ## État
 
-Plan préparé ; aucune implémentation ni nouveau test exécuté. Exécution native dans cette session conservée. Prochaine action : relecture du plan puis tâche 1.
+Implémentation réalisée le 27/12/2026. Les cases ci-dessus conservent le plan initial ; preuves et limites ci-dessous.
+
+- Serveur : routes minimales, contrôle Sec/Dir, verrous, idempotence, audit et outbox atomiques. Tests de concurrence, révocation/désactivation, pagination, cible absente/hors périmètre, CSRF, rollback audit/outbox et notification au compte lié. Modèle existant réutilisé sans migration.
+- UI : confirmation nominative, focus, pagination sans polling, erreurs et garde double clic. Recette Chromium avec backend/PostgreSQL réels : validation/refus, état utilisateur relu, révocation, clavier, focus, reflow 375/1280 ; captures inspectées. Comptes fictifs, SMTP désactivé.
+- Décision technique : port shared.security.StaffAuthorization implémenté par identity plutôt que identity.api, pour éviter un cycle identity → members → identity ; vérifié par ModularityTests. Les contextes sans infrastructure mockent ce port ; les tests PostgreSQL exercent son implémentation réelle.
+- Relecture par l'auteur sans autre agent, conformément à la consigne de session ; revue croisée humaine et CI restent nécessaires. Points mineurs différés : statut technique PENDING affiché et avertissement ESLint sur le compteur de requêtes dans le nettoyage d'effet (aucune règle désactivée).
+- Résultats finaux et publication : checkpoint de docs/progress/matteo.md. Invitations administratives hors de ce lot.

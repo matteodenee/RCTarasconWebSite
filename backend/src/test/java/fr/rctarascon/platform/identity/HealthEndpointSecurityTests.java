@@ -28,6 +28,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class HealthEndpointSecurityTests {
 
     @MockitoBean
+    private fr.rctarascon.platform.shared.security.StaffAuthorization staffAuthorization;
+
+    @MockitoBean
     private AdministrativeRolesService administrativeRolesService;
 
     @MockitoBean

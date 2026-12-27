@@ -71,6 +71,7 @@ export function LoginPanel() {
       <p role="status">Vous êtes connecté : {account.email}.</p>
       <p className="account-access">Identifiant de votre compte : {account.accountId}</p>
       {account.roles.includes("DIRECTOR") && <p><Link href="/admin/comptes">Gérer les accès administratifs</Link></p>}
+      {account.roles.some(role => role === "SECRETARY" || role === "DIRECTOR") && <p><Link href="/admin/membres">Valider les nouveaux membres</Link></p>}
       <p>{account.roles.includes("USER")
         ? "Votre profil est validé. Les autres fonctionnalités de votre espace seront disponibles progressivement."
         : "Votre compte reste limité dans l’attente de validation par le secrétariat. Aucun dossier de licencié n’est accessible."}</p>
