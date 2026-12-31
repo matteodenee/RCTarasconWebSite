@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { metadata as signInMetadata } from "./connexion/page";
 import { metadata as memberMetadata } from "./espace-membre/page";
+import { metadata as accountsMetadata } from "./admin/comptes/page";
 import { metadata } from "./layout";
 import robots from "./robots";
 import sitemap from "./sitemap";
@@ -41,5 +42,6 @@ describe("indexing metadata", () => {
   it("marks every private entry route as non-indexable", () => {
     expect(signInMetadata.robots).toEqual({ index: false, follow: false });
     expect(memberMetadata.robots).toEqual({ index: false, follow: false });
+    expect(accountsMetadata.robots).toEqual({ index: false, follow: false });
   });
 });

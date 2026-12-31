@@ -4,6 +4,13 @@ import SignInPage from "./page";
 
 afterEach(() => vi.unstubAllGlobals());
 
+test("affiche l'identifiant à transmettre et le parcours réservé au directeur", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ accountId: "a1000000-0000-4000-8000-000000000001", email: "alice@example.org", validationStatus: "VERIFIED", roles: ["USER", "DIRECTOR"] }) })));
+  render(<SignInPage />);
+  expect(await screen.findByText(/a1000000-0000-4000-8000-000000000001/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Gérer les accès administratifs" })).toHaveAttribute("href", "/admin/comptes");
+});
+
 test("connecte un compte en attente sans afficher de données de licenciés, puis déconnecte", async () => {
   let signedIn = false;
   vi.stubGlobal("fetch", vi.fn(async (url: string, options?: RequestInit) => {

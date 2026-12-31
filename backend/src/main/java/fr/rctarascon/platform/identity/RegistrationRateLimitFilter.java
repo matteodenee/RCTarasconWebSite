@@ -34,9 +34,15 @@ class RegistrationRateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+        if (administrativeConfirmation(request)) return false;
         return !"POST".equals(request.getMethod())
                 || !("/api/v1/auth/register".equals(request.getRequestURI())
                     || "/api/v1/auth/login".equals(request.getRequestURI()));
+    }
+
+    private boolean administrativeConfirmation(HttpServletRequest request) {
+        return ("PUT".equals(request.getMethod()) || "POST".equals(request.getMethod()))
+                && request.getRequestURI().startsWith("/api/v1/admin/accounts/");
     }
 
     @Override
@@ -45,7 +51,8 @@ class RegistrationRateLimitFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
         var now = clock.instant();
-        var window = windows.compute(request.getRequestURI() + "|" + request.getRemoteAddr(), (ignored, current) ->
+        var scope = administrativeConfirmation(request) ? "administrative-confirmation" : request.getRequestURI();
+        var window = windows.compute(scope + "|" + request.getRemoteAddr(), (ignored, current) ->
                 current == null || !current.startedAt().plusSeconds(WINDOW_SECONDS).isAfter(now)
                         ? new Window(now, 1)
                         : new Window(current.startedAt(), current.count() + 1));

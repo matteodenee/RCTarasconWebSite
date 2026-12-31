@@ -429,6 +429,12 @@ h2 { font-size: clamp(1.7rem, 5vw, 2.75rem); }
 .form-feedback.success { border: 1px solid #89b397; background: #edf8f0; }
 .form-feedback.error { border: 1px solid #d5a39d; background: #fff1ef; color: #711010; }
 .auth-secondary { margin-top: 1.25rem; text-align: center; }
+.account-access { margin-top: 1.5rem; overflow-wrap: anywhere; min-width: 0; }
+.account-access .button { margin-right: .5rem; }
+.access-roles { display: grid; gap: .75rem; border: 1px solid var(--line); padding: 1rem; }
+.access-roles label { display: flex; gap: .75rem; align-items: center; min-height: 2.75rem; }
+.access-roles input { width: 1.25rem; height: 1.25rem; accent-color: var(--red-dark); }
+.account-access :focus-visible { outline: 3px solid var(--red-dark); outline-offset: 3px; }
 .auth-secondary a { color: var(--red-dark); font-weight: 750; }
 .site-footer { background: var(--ink); color: #e8ded6; }
 .site-footer a:focus-visible { outline-color: var(--yellow); }

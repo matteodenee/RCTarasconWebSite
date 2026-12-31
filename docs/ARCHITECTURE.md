@@ -81,7 +81,7 @@ Le nom de module dans cette section correspond au propriétaire logique des donn
 2. Les données qui appartiennent à un module ne doivent pas être dupliquées et mises à jour par un autre module. Les éventuels **snapshots historiques** (`customer_order_item`, prix de licence) sont des exceptions explicites.
 3. Un service de domaine ne doit pas dépendre d'un contrôleur REST d'un autre module.
 4. Ne pas créer de dépendances circulaires. Si un cas d'usage traverse plusieurs modules, choisir un service orchestrateur explicite ou un événement métier.
-5. Les événements métier internes servent à déclencher des actions **non transactionnelles** (emails, audit, projections). La validation et le paiement doivent rester cohérents même si l'email échoue.
+5. Les événements métier internes déclenchent les effets différés (emails, projections). Pour les mutations administratives sensibles, la trace d'audit et l'outbox sont enregistrées dans la transaction métier ; seul l'envoi est différé. La validation et le paiement doivent rester cohérents même si l'email échoue.
 6. **Ne pas créer de microservice** et ne pas changer les frontières des modules sans validation des deux étudiants.
 7. Éviter les accès transversaux directs aux tables. Les clés étrangères intermodules nécessaires à l'intégrité sont admises, mais **ne justifient pas** une dépendance applicative libre.
 
@@ -409,4 +409,3 @@ flowchart LR
 ---
 
 **Critères de validation de cette V0.1 :** les deux étudiants approuvent les frontières des modules, la structure du dépôt et les règles de coordination ; les décisions ouvertes restent visibles et ne sont pas interprétées comme déjà tranchées.
-
