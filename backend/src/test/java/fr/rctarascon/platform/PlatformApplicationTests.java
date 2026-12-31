@@ -23,6 +23,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class PlatformApplicationTests {
 
     @MockitoBean
+    private fr.rctarascon.platform.shared.security.StaffAuthorization staffAuthorization;
+
+    @MockitoBean
     private fr.rctarascon.platform.identity.AdministrativeRolesService administrativeRolesService;
 
     @MockitoBean

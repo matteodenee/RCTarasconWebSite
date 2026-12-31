@@ -34,13 +34,25 @@ class IdentityOutboxMessageHandler implements OutboxMessageHandler {
 
     @Override
     public boolean supports(String eventType) {
-        return EMAIL_VERIFICATION_REQUESTED.equals(eventType) || ADMINISTRATIVE_ACCESS_CHANGED.equals(eventType);
+        return EMAIL_VERIFICATION_REQUESTED.equals(eventType) || ADMINISTRATIVE_ACCESS_CHANGED.equals(eventType)
+            || "members.validation.decided".equals(eventType);
     }
 
     @Override
     public OutboundEmail prepare(String eventType, Map<String, Object> payload) {
         if (!supports(eventType)) {
             throw new IllegalArgumentException("Unsupported identity event: " + eventType);
+        }
+        if ("members.validation.decided".equals(eventType)) {
+            var memberId=UUID.fromString(String.valueOf(payload.get("memberId")));
+            var recipient=accounts.findByMemberId(memberId)
+                .orElseThrow(() -> new IllegalStateException("Notification recipient is unavailable"));
+            var result=switch(String.valueOf(payload.get("decision"))) {
+                case "VERIFIED" -> "Votre fiche membre a été validée par le club. La vérification de votre email reste nécessaire pour accéder aux services.";
+                case "REJECTED" -> "Votre demande de validation n’a pas été acceptée. Contactez le secrétariat du club pour faire le point.";
+                default -> throw new IllegalArgumentException("Unsupported member decision");
+            };
+            return new OutboundEmail(recipient.email(),"Votre demande — RC Tarascon",result);
         }
         if (ADMINISTRATIVE_ACCESS_CHANGED.equals(eventType)) {
             var recipientId = UUID.fromString(String.valueOf(payload.get("recipientAccountId")));

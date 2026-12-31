@@ -113,7 +113,7 @@ de base `USER` ; les autres comptes activés restent sans rôle sensible. L'éta
 relu avant chaque requête authentifiée ; un compte désactivé perd sa session.
 Les rôles administratifs persistants sont relus à chaque requête ; leur mutation
 est réservée aux directeurs via la route dédiée ci-dessous. La validation secrétaire
-reste à développer. Aucun rôle n'est accepté depuis le formulaire de connexion ou d'inscription.
+est décrite au §4. Aucun rôle n'est accepté depuis le formulaire de connexion ou d'inscription.
 `POST /auth/logout` avec CSRF invalide la session et retourne `204`.
 La session serveur expire après 30 minutes d'inactivité ; cookie HttpOnly,
 SameSite=Lax et Secure sous le profil `prod`. Aucun token de session en localStorage.
@@ -151,9 +151,30 @@ Gestion des accès administratifs (interface `/admin/comptes`, accessible depuis
 - Le formulaire présente le compte et les rôles avant confirmation ; le mot de passe n'est conservé ni en état React ni dans le stockage navigateur et son champ est vidé dès l'envoi. Après mutation, les droits de session sont relus. L'identifiant exact du compte est disponible sur l'écran de connexion authentifié ; aucun annuaire de licenciés n'est ajouté.
 - Premier directeur/secours : procédure opérateur explicite dans `backend/ops/README.md` et `director-access.psql`, jamais une migration ni un hook de démarrage. Compte déjà activé, email vérifié, membre ACTIVE/VERIFIED, ticket d'autorisation et confirmation obligatoires ; verrou commun, attribution/audit/outbox atomiques. Aucun compte réel préconfiguré, aucun mot de passe modifié. Le mode secours nécessite une vérification humaine de l'indisponibilité des directeurs.
 
-La validation secrétaire et l'émission administrative des invitations restent à développer.
+L'émission administrative des invitations reste à développer.
 
 ## 4. Membres, familles, invitations et imports — propriétaire : `members`
+
+### Validation des inscriptions publiques — implémentée
+
+Interface privée `/admin/membres`, accessible depuis Mon compte aux secrétaires/directeurs.
+Les routes ci-dessous sont préfixées par `/api/v1` et recontrôlent les droits côté serveur.
+
+| Méthode | Route | Réponse |
+|---|---|---|
+| `GET` | `/members/validation-requests?page=0&size=20` | `200`, `{items, page, size, hasNext}` ; page ≥ 0, size 1–50, ordre `created_at,id` |
+| `GET` | `/members/validation-requests/{memberId}` | `200`, demande minimale |
+| `POST` | `/members/{memberId}/validation` | `{ "decision": "VERIFIED" }` ou `REJECTED` ; `204`, CSRF obligatoire |
+
+- Liste limitée aux membres `ACTIVE/PENDING/SELF_SIGNUP`. Consultation et décision limitées à `ACTIVE/SELF_SIGNUP` ; une demande déjà traitée peut être relue.
+- DTO : `memberId`, `firstName`, `lastName`, `birthDate`, `email` de contact, `validationStatus`, `createdAt`. Aucun dossier licence, relation familiale ou secret. Réponses privées `Cache-Control: no-store`.
+- `401` sans session valide, `403` sans droit Sec/Dir, `400` pagination/décision invalide, `404` cible absente ou hors périmètre, `409` décision opposée après traitement. Une répétition identique est sans effet supplémentaire.
+- Les mutations prennent le verrou administratif commun avant relecture des droits, puis verrouillent la fiche. Seul `validation_status` (et `updated_at`) change. Aucun rattachement, rôle administratif, activation de compte ou vérification d'email implicite.
+- Audit et événement `members.validation.decided` sont atomiques avec la décision ; charge outbox limitée à `memberId` et `decision`, destinataire résolu depuis le compte lié, pas l'email de contact. Livraison SMTP asynchrone selon les limites de reprise du §3, sans garantie exactement-une-fois de l'envoi.
+- Port interne `shared.security.StaffAuthorization`, implémenté par `identity` et consommé dans une transaction par `members` : évite un cycle entre les modules. Le modèle `member` existant reste unique, sans migration additionnelle.
+- UI : sélection individuelle, confirmation nominative, annulation, prévention du double clic, erreurs annoncées et rechargement après réponse incertaine ; pagination sans polling, page non indexable. Les droits restent réévalués à chaque requête.
+
+### Contrats des autres parcours membres
 
 | Méthode | Route | Accès | Effet attendu |
 |---|---|---|---|

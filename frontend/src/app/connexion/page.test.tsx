@@ -9,6 +9,7 @@ test("affiche l'identifiant à transmettre et le parcours réservé au directeur
   render(<SignInPage />);
   expect(await screen.findByText(/a1000000-0000-4000-8000-000000000001/)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Gérer les accès administratifs" })).toHaveAttribute("href", "/admin/comptes");
+  expect(screen.getByRole("link", { name: "Valider les nouveaux membres" })).toHaveAttribute("href", "/admin/membres");
 });
 
 test("connecte un compte en attente sans afficher de données de licenciés, puis déconnecte", async () => {
